@@ -209,3 +209,9 @@ public signing-certificate digests, sizes and checksums; reject damaged, swapped
 missing, unsafe or falsely stable artifacts. Download the published assets again
 and run the same verifier. Record the actual result and update the board. Physical
 installation/TV/iPhone/performance acceptance remains a separate open gate.
+
+## Next seven sessions — Days 16–22
+Owner requested this follow-up plan after Days 14–15. See
+[REMAINING_7_DAY_PLAN.md](REMAINING_7_DAY_PLAN.md). Day 16 is host-only API contract
+completion; physical acceptance remains explicitly gated. No next-day work starts
+until a fresh briefing/go.

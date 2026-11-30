@@ -188,4 +188,9 @@ Issue #15 remains open for physical tile/focus/queued-key/account/memory validat
 - Script verifies sizes/hashes/signatures/package/SDK/version and prerelease metadata; six failure fixtures cover corruption/missing/unsafe/mismatched assets.
 - Downloaded all four published assets anew and passed the same verifier; release tag/source verified. Keys/tokens stay outside Git.
 - Commits: 06c9a18, 59e6e27, 01c4be5, 3e92117, 3b412ae and this acceptance record. Public project cards are updated after publication.
-- Next: create and push the requested seven-session remaining-work plan, update its project tracking, then safely stop tools/eject ExSSD.
+- Next: Day 16 API contract completion under REMAINING_7_DAY_PLAN.md; briefing/go required. Days 16–22 are planned, not implemented.
+
+## Remaining-work plan — requested 2026-11-30
+- Added seven sessions (Days 16–22): API contracts, build/release maintenance, family Android acceptance, Fire TV acceptance, physical iPhone, resource profiling, resilience/release decision.
+- Day 16 can run while away from the TV; device-dependent gates remain blocked until hardware is available. No new feature work began.
+- Project cards link the plan; source/progress are pushed before safe tool shutdown and SSD ejection.

@@ -17,6 +17,8 @@ A lightweight, family-oriented Fire TV launcher and Flutter companion remote, de
 | Connectivity | Default-off HTTPS pairing/discovery; Pinned WSS controls plus cached app browsing/launches inside Family TV |
 | Build | JDK 17, Android SDK 36, Build Tools 35.0.0; direct shell build |
 
+[Next seven work sessions: Days 16–22](docs/REMAINING_7_DAY_PLAN.md)
+
 ## Current development — companion prerelease
 
 The companion now includes pairing, foreground navigation, installed-app launches,
