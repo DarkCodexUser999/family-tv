@@ -83,7 +83,7 @@ adb -s "$TV_IP:5555" install -r launcher/build/local/family-tv-debug.apk
 adb -s "$TV_IP:5555" shell am start -n app.firetvremote.launcher/.LauncherActivity
 ```
 
-The APK installs alongside Amazon Home. Normal installation does not enable the experimental accessibility service or grant secure-settings access. Do not disable stock Home.
+The APK installs alongside Amazon Home. The current launcher contains no accessibility takeover service and requires no secure-settings grant. Do not disable stock Home.
 
 ## 4. Current remote access status
 
@@ -156,6 +156,79 @@ The workspace SSD is ExFAT. Flutter's macOS hard-link startup lock does not work
 
 Protocol validators live in the workspace's `tools/protocol-venv/`. Reproduce with Python 3 and `pip install -r protocol/requirements-dev.txt` inside an SSD-hosted virtual environment. Requirements are development tooling only, never shipped in the launcher. GitHub CLI commands use existing credentials only via a process environment, without committing or writing a token to this repository. Daily issue: https://github.com/DarkCodexUser999/family-tv/issues/1.
 
-## Current Flutter Android alpha
+## Current Flutter Android/iOS companion
 
-Build with `sh scripts/build-mobile.sh` after mounting FamilyTVTools. The phone APK is `mobile/build/app/outputs/flutter-apk/app-debug.apk`; the TV APK is `launcher/build/local/family-tv-debug.apk`. Both are development builds. Follow [the Week 1 walkthrough](WEEK_1_ALPHA.md) for installation, enabling remote access, pairing, app browsing and recovery. The older `/remote` APK does not speak HTTPS/WSS and must not be used for this walkthrough.
+Use `/mobile`; the buildable legacy `/remote` APK is incompatible with HTTPS/WSS.
+The launcher needs API 22; the phone needs Android 8/API 26+. iOS targets 15+
+and has simulator compilation evidence, not physical iPhone acceptance.
+
+### Install or update on Android
+
+1. Build the TV with `sh build-launcher.sh` and the phone with
+   `sh scripts/build-mobile.sh` (mount FamilyTVTools first on this Mac).
+2. Verify candidate APK signatures and compare their certificate digests with
+   previously installed-build APKs. Use the same private development keys to
+   preserve update compatibility. Release/CI keys are not interchangeable.
+3. Install the TV APK as shown above; copy `mobile/build/app/outputs/flutter-apk/app-debug.apk`
+   to your own phone and approve installation from that source. Alternatively,
+   select the phone's own ADB serial and run `adb -s PHONE_SERIAL install -r PATH_TO_PHONE_APK`.
+   Never use the TV serial for the phone APK.
+4. If Android reports an incompatible signing certificate, stop. Do not uninstall
+   or clear data to force an update; export needed configuration and decide on
+   migration separately. These instructions never reset streaming-app data.
+
+### Pair once, then use it
+
+1. Connect phone/TV to trusted home Wi-Fi; avoid guest/client-isolated networks.
+2. Open Family TV → Menu/Options → enable Remote access (default OFF). Show
+   Remote connection details and Pair a phone. Keep the physical remote nearby.
+3. In the phone app discover Family TV, or enter the private address and port
+   currently shown on TV. Compare the full certificate fingerprint shown on both
+   screens before confirming. Discovery alone is not identity verification.
+4. Enter the fresh TV PIN. The phone saves its bearer token in device secure
+   storage; each family phone pairs separately. Never photograph or publish PINs,
+   tokens, private keys or TMDB credentials.
+5. The pad controls foreground Family TV only. TV apps opens the installed-app
+   grid; after launching another app, use the physical remote to return. Phone
+   Home/Back do not inject keys into Netflix/YouTube or Amazon Home. Power/IR
+   volume/mute are unsupported.
+6. Edit rows/hidden apps in the app-grid tools. Hiding never uninstalls apps;
+   read named confirmations, including default-hidden apps. Revision conflicts
+   require reloading; unsaved changes are not silently forced onto another phone.
+7. TV artwork selects an installed app, tile/backdrop, PNG/JPEG and crop. Upload
+   uses authenticated staging then atomic replacement; interrupted staging keeps
+   the old image. A lost final confirmation can be uncertain: inspect the TV before
+   retrying. Reset removes the uploaded override; TV-local artwork still wins.
+8. Optional movie artwork needs your own TMDB Read Access Token in phone secure
+   storage, plus explicit phone-artwork enable on TV. Search/select a movie;
+   a foreground phone downloads/uploads it. Every phone needs its own setup;
+   no key is copied from another phone or read from the TV. Review TMDB credits.
+9. Connection status is a snapshot of foreground/busy, supported capabilities,
+   catalog revision and job state. Refresh manually; backgrounding cancels work.
+   It is not a live memory/latency monitor or proof of playback/account status.
+
+### iOS developer build
+
+A Mac with Xcode, simulator SDK and the pinned Flutter SDK can run
+`sh scripts/flutter.sh build ios --simulator --debug --no-codesign`.
+A simulator build is not an installable iPhone IPA. For your own physical iPhone,
+open `mobile/ios/Runner.xcworkspace`, select your signing team/device in Xcode,
+and follow Apple's signing requirements. The project does not supply certificates
+or promise free permanent distribution. Allow Local Network access when prompted;
+Bonjour/manual-address fallback and Keychain behavior still need physical testing.
+
+### Disconnect and recover safely
+
+- Leaving the phone app cancels in-flight controls; it does not replay old input.
+  Reopen/reconnect explicitly after network loss. A new TV address/port may need
+  discovery again. Never bypass a changed certificate; compare it on the TV.
+- Switching Remote access OFF on TV stops the listener. Revoke all phone access
+  invalidates TV token records; re-pair only phones you want to keep. Forgetting
+  a phone's saved connection alone is not revocation on TV.
+- An older native phone client must be replaced with `/mobile`; its credentials
+  do not migrate. Keep the physical remote and installed Amazon Home available.
+- Use the restore/uninstall instructions above. Normal rollback must retain a
+  matching signing certificate; do not assume a lower versionCode will install
+  over a newer version. Never force an uninstall/data wipe to resolve this.
+
+Full acceptance and release limitations: [release notes](RELEASE.md).
