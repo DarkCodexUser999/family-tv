@@ -112,3 +112,14 @@ Days 6–7 added cached phone app browsing/launches and integrated Android lifec
 ## Day 10 — November 24, 2026
 
 See DAY_10_HIDDEN.md for reversible phone visibility editing, default/Sony confirmation, hidden launch rejection, conflict and background recovery. Passed: analyzer; full phone baseline plus seven hidden cases (51 distinct); actual pinned Dart/Java TLS hide/unhide/replay; native/protocol gates; signed TV/Android dev APKs. Fake storage and host UI do not establish actual focus fallback, queued-key timing, crash recovery, account continuity, PSS or latency; physical tests remain pending.
+
+## Current prerelease acceptance — 2026-11-30
+
+[v0.3.0-rc.1](RELEASE.md) passed the full local host gate, protocol checks, analyzer,
+reproducible host-render test and six release-verifier failure fixtures. All three
+[CI jobs passed](https://github.com/DarkCodexUser999/family-tv/actions/runs/46431313305).
+Both development-signed APKs and freshly downloaded public assets passed metadata,
+checksums and signature checks; previous local certificate digests matched.
+Host renders are visibly simulated, not new physical TV/phone recordings.
+Device install/sign-ins/BACK/permissions, live TMDB and same-build OFF/ON PSS and
+focus/launch measurements remain UNVERIFIED. Stable v1.0 is blocked on those gates.

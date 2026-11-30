@@ -74,3 +74,36 @@ Keep this release marked prerelease until all physical gates pass. Do not tag
 v1.0.0 or claim a speed advantage from build/widget evidence. Current CI results,
 publication hashes and download-verification evidence are linked from
 [PROGRESS.md](PROGRESS.md) and the public project board.
+
+## Published candidate and download verification — 2026-11-30
+
+[Public prerelease and APK downloads](https://github.com/DarkCodexUser999/family-tv/releases/tag/v0.3.0-rc.1).
+Tag/source: `3b412aeeb99194fff6c4bac7e2ff8d46e5066c34`.
+[All three CI jobs passed](https://github.com/DarkCodexUser999/family-tv/actions/runs/46431313305):
+Java/native APKs, Flutter analyzer/tests/real Java interop/phone APK and unsigned
+iOS simulator compilation. ARM macOS runner capacity canceled an earlier queued
+job; the runner-only Intel correction retained the build gate. APK application
+inputs were verified unchanged across that correction; no rebuild was invented.
+
+Both local APKs and freshly downloaded public assets passed package, SDK, version,
+size, SHA-256 and signature verification. Public certificate digests matched the
+previous local APKs. Private signing keys were neither uploaded nor committed.
+Dependency notices were confirmed inside both APKs. These checks do not establish
+physical installation compatibility with an unknown installed-build certificate.
+
+From a clean checkout of this release tag, download the four assets into a new
+folder and run (JDK 17 and Android Build Tools 35.0.0 required):
+
+```sh
+gh release download v0.3.0-rc.1 --repo DarkCodexUser999/family-tv --dir /PATH/TO/NEW_DOWNLOAD_FOLDER
+python3 scripts/verify-release.py /PATH/TO/NEW_DOWNLOAD_FOLDER --android-sdk "$ANDROID_HOME"
+```
+
+The verifier never installs anything. It rejects missing/truncated/changed files,
+unsafe names, duplicate/legacy packages, incorrect SDK/versions/signing metadata,
+invalid checksum lists and a falsely stable manifest. Six fixture tests run in
+`tests/check-all.sh`. Match the checkout/tag when checking older releases.
+Local builds, release staging and verified downloads remain on ExSSD under
+`FireTvRemote/tools/releases/v0.3.0-rc.1/`. iOS simulator compilation is not an IPA.
+The known nsd_android Kotlin-plugin forward-compatibility warning is not a build
+failure; review a compatible pinned update in the remaining-work plan.

@@ -1,7 +1,7 @@
 # Family TV Remote progress
 
-- Build day: **13 / 14 — connection status, readability and CI**, issue #18.
-- Current milestone: readable phone connection/job snapshots and reproducible Android/iOS simulator compilation; physical resource and device acceptance remain pending.
+- Build day: **14–15 — unverified prerelease and download verification**, issues #19/#20.
+- Current milestone: v0.3.0-rc.1 published and downloads verified; physical acceptance blocks stable v1.0.
 - Baseline: Java launcher `/launcher`, legacy Android `/remote`, TCP/HMAC `/shared`, existing build/regression GitHub Actions. The protocol folder exists; Flutter `/mobile` is now scaffolded with shared Android/iOS pairing source.
 - Contribution identity verified: `289677099+DarkCodexUser999@users.noreply.github.com` matches GitHub account `DarkCodexUser999` (ID 289677099).
 
@@ -175,3 +175,17 @@ Issue #15 remains open for physical tile/focus/queued-key/account/memory validat
 - Passed: analyzer, 12 targeted phone tests, real TLS status checks, protocol validation and full host gate once. Initial CI exposed missing iOS Pods includes, fixed with source guards; final CI evidence is on the project card.
 - No local APK build/install; enabled/disabled PSS, latency and physical acceptance remain pending.
 - Next: Day 14 release/handoff only after briefing/go; update the board after remote verification, stop project tools and safely eject ExSSD.
+
+## Day 14 — prerelease and handoff (2026-11-30)
+- Issue #19: current Android/iOS setup, pairing/editing/artwork/status/recovery guide and labeled real-widget host screenshots/GIF.
+- Published v0.3.0-rc.1 at 3b412ae; launcher 0.9-rc.1/code 9 and Flutter phone 0.3.0-rc.1/code 5; no stable v1.0 claim.
+- Full host/protocol/analyzer/render gates passed; both APKs built/signed with previous local certificates; all three CI jobs passed (run 46431313305).
+- macOS ARM capacity blocked one job; Intel runner correction preserved simulator compilation. Packaged dependency notices verified.
+- Physical install, TV/iPhone behavior, live TMDB, PSS/latency remain UNVERIFIED; see RELEASE.md.
+
+## Day 15 — release-verification extension (2026-11-30)
+- The original plan ended at Day 14; the requested extension adds safe public-download verification and handoff readiness, not unrelated features.
+- Script verifies sizes/hashes/signatures/package/SDK/version and prerelease metadata; six failure fixtures cover corruption/missing/unsafe/mismatched assets.
+- Downloaded all four published assets anew and passed the same verifier; release tag/source verified. Keys/tokens stay outside Git.
+- Commits: 06c9a18, 59e6e27, 01c4be5, 3e92117, 3b412ae and this acceptance record. Public project cards are updated after publication.
+- Next: create and push the requested seven-session remaining-work plan, update its project tracking, then safely stop tools/eject ExSSD.

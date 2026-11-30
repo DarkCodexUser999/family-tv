@@ -4,7 +4,7 @@
 
 A lightweight, family-oriented Fire TV launcher and Flutter companion remote, designed around an older Fire TV Stick and a small living-room television.
 
-**Status: experimental MVP.** The launcher is usable as a normal app. It is not a proven Amazon Home replacement, and the companion remote is not a system-wide remote. See [known limitations and test results](docs/TESTING.md) before installing.
+**Status: [v0.3.0-rc.1 unverified prerelease](https://github.com/DarkCodexUser999/family-tv/releases/tag/v0.3.0-rc.1).** The launcher is usable as a normal app. It is not a proven Amazon Home replacement, and the companion remote is not a system-wide remote. See [known limitations and test results](docs/TESTING.md) before installing.
 
 ## At a glance
 
@@ -57,20 +57,24 @@ phone/TV recording. See [reproduction and acceptance limits](docs/RELEASE.md).
 - Supports local tile and backdrop overrides, with generated artwork as a fallback.
 - Hides unwanted tiles through an editable asset list without uninstalling their packages.
 - Supports per-app task flags rather than forcing one launch strategy on every app.
-- Includes legacy Android companion source and Flutter Android/iOS source; Day 5 local candidate adds a foreground-only pad. The TV accepts only the opt-in HTTPS/WSS companion.
+- Includes legacy Android companion source and Flutter Android/iOS source; The Flutter companion provides the foreground-only pad, editing, artwork and status screens. The TV accepts only the opt-in HTTPS/WSS companion.
 
 ## What it does not promise
 
 - The physical HOME button opens Amazon Home. The launcher has no accessibility service. Restore can still clean up earlier experimental installs.
 - BACK is controlled partly by the launched app. A single press does not consistently return to Family TV.
-- The optional in-process server supports pairing and, in the Day 5 candidate, foreground-only semantic controls. It cannot navigate Netflix, YouTube or other apps system-wide.
+- The optional in-process server supports pairing, foreground controls and authenticated configuration/artwork endpoints. It cannot navigate Netflix, YouTube or other apps system-wide.
 - Volume/mute buttons are disabled. TV power and IR volume control are not implemented.
 - No bundled streaming apps, subscription access, account bypass, content scraping or app-data migration.
 - No proven frame-time or speed advantage over Amazon Home.
 
 ## Experimental remote transport
 
-Day 5 adds authenticated WSS state/events and a phone D-pad with no input replay, published after owner approval. The default-off server controls Family TV only. Existing native companion remains incompatible with the new transport. See [Day 5 review](docs/DAY_5_REVIEW.md) for setup/evidence and pending physical Fire OS TLS/discovery/PSS/latency gates.
+The default-off server uses authenticated HTTPS/WSS and controls Family TV only.
+The current [setup guide](docs/SETUP.md), [release notes](docs/RELEASE.md) and
+[CI evidence](https://github.com/DarkCodexUser999/family-tv/actions/runs/46431313305)
+cover the candidate. The legacy native companion remains incompatible. Physical
+Fire OS/iPhone acceptance and measured resource/latency gates remain open.
 
 ## Start here
 
