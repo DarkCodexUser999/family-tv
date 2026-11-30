@@ -199,3 +199,13 @@ Acceptance: All tests/analyzer/builds and CI green; device matrix covers foregro
 Demo: Phone + TV: documented end-to-end walkthrough and how to switch the server off. Without hardware show real implemented phone screens with fake-server labeling, not a claimed TV demo.
 
 Publication efficiency: use the completed passing review evidence for unchanged code; avoid redundant publication rebuilds. Day 5 published three meaningful increments after the owner requested immediate save/push/cleanup.
+
+## Day 15 — authorized release follow-up extension (2026-11-30)
+The original plan ended at Day 14. The owner requested Days 14 and 15 together;
+this extension covers download integrity and handoff readiness, with no unrelated
+feature work. Files: scripts/verify-release.py, tests/test-release.py, release
+acceptance/docs and public release assets. Validate both packages, SDKs, versions,
+public signing-certificate digests, sizes and checksums; reject damaged, swapped,
+missing, unsafe or falsely stable artifacts. Download the published assets again
+and run the same verifier. Record the actual result and update the board. Physical
+installation/TV/iPhone/performance acceptance remains a separate open gate.

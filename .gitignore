@@ -59,3 +59,7 @@ secrets/
 # Local TMDB credentials
 tmdb.properties
 tmdb_key.txt
+
+# Python release-verification tooling
+__pycache__/
+*.py[cod]
