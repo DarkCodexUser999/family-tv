@@ -103,7 +103,7 @@ jobs:
 
   ios-simulator:
     name: iOS simulator build (no signing or device acceptance)
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     env:
       FLUTTER_BIN: ${{ github.workspace }}/flutter-sdk/bin/flutter
