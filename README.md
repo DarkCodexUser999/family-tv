@@ -41,6 +41,13 @@ The two captures below are from the second-generation Fire TV Stick during the N
 
 The phone remote also has a [Flutter host render](docs/media/day5-remote-host-render.png) from its widget test.
 
+### Current companion: labeled host-render tour
+
+Actual Flutter widgets with **simulated TV data**; this is a slideshow, not a
+phone/TV recording. See [reproduction and acceptance limits](docs/RELEASE.md).
+
+![Companion host-rendered screen tour with simulated TV](docs/media/companion-host-tour.gif)
+
 ## What it does
 
 - Discovers installed apps through `LEANBACK_LAUNCHER`, falling back to `LAUNCHER` activities.
