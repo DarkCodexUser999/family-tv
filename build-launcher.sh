@@ -16,7 +16,7 @@ if [ "${1:-}" = --print-config ]; then
 fi
 module=${1:-launcher}
 case "$module" in
-    launcher) min_sdk=22; target_sdk=36; version_code=8; version_name=0.8; name=family-tv-debug ;;
+    launcher) min_sdk=22; target_sdk=36; version_code=9; version_name=0.9-rc.1; name=family-tv-debug ;;
     remote) min_sdk=26; target_sdk=34; version_code=2; version_name=0.2; name=family-tv-remote-debug ;;
     *) printf 'Usage: sh build-launcher.sh [launcher|remote]\n' >&2; exit 2 ;;
 esac

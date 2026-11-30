@@ -30,7 +30,7 @@ def check(module, check_apk):
     gradle = (ROOT / module / "build.gradle").read_text()
     for key in ("applicationId", "compileSdk", "minSdk", "targetSdk", "versionCode",
                 "versionName", "buildToolsVersion"):
-        value = one(rf"""^\s*{key}\s+['"]?([\w.]+)['"]?\s*$""", gradle, key)
+        value = one(rf"""^\s*{key}\s+['"]?([\w.+-]+)['"]?\s*$""", gradle, key)
         require(value, config[key], f"{module} {key}")
     for key in ("sourceCompatibility", "targetCompatibility"):
         version = one(rf"^\s*{key}\s+JavaVersion\.VERSION_(?:1_)?(\d+)\s*$", gradle, key)
