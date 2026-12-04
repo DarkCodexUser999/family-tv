@@ -13,7 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Select validation scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      builds: ${{ steps.scope.outputs.builds }}
+    steps:
+      - name: Check out complete change history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test conservative path selection
+        run: python3 tests/test-ci-scope.py
+      - name: Select required gates
+        id: scope
+        run: python3 scripts/ci-scope.py --event "$GITHUB_EVENT_NAME" --event-file "$GITHUB_EVENT_PATH" --output "$GITHUB_OUTPUT"
+
   check-and-build:
+    needs: scope
+    if: needs.scope.outputs.builds == 'true'
     name: Java checks and both Android APKs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -64,12 +84,16 @@ jobs:
           SUMMARY
 
   mobile:
+    needs: scope
+    if: needs.scope.outputs.builds == 'true'
     name: Flutter companion and Java interop
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       FLUTTER_BIN: ${{ github.workspace }}/flutter-sdk/bin/flutter
       FAMILYTV_REQUIRE_INTEROP: '1'
+      PUB_CACHE: ${{ runner.temp }}/familytv-pub
+      GRADLE_USER_HOME: ${{ runner.temp }}/familytv-gradle
     steps:
       - name: Check out Family TV
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,23 +114,43 @@ jobs:
           java-version: '17'
       - name: Verify pinned Flutter revision
         run: test "$(git -C flutter-sdk rev-parse HEAD)" = ab2912035e160d9cad6306df307576da6128ebdb
+      # Cache only public downloaded package content/hashes; never phone keys or SDK state.
+      - name: Cache locked public Pub dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ env.PUB_CACHE }}/hosted
+            ${{ env.PUB_CACHE }}/hosted-hashes
+          key: familytv-v1-${{ runner.os }}-${{ runner.arch }}-pub-ab291203-${{ hashFiles('mobile/pubspec.lock') }}
       - name: Resolve locked dependencies
         run: sh scripts/flutter.sh pub get --enforce-lockfile
       - name: Analyze and test the phone companion
         run: sh scripts/check-mobile.sh
       - name: Exercise the Dart client against the Java TLS/WSS server
         run: sh scripts/check-remote-interop.sh
+      # Maven module artifacts and wrapper distributions only: no Gradle properties,
+      # project/build caches, ~/.android, signing files or generated APKs.
+      - name: Cache public Gradle dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ env.GRADLE_USER_HOME }}/caches/modules-2/files-2.1
+            ${{ env.GRADLE_USER_HOME }}/wrapper/dists
+          key: familytv-v1-${{ runner.os }}-${{ runner.arch }}-gradle-jdk17-${{ hashFiles('mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/android/settings.gradle.kts', 'mobile/android/app/build.gradle.kts', 'mobile/pubspec.lock') }}
       - name: Build the phone debug APK
         run: sh scripts/flutter.sh build apk --debug
       - name: Verify the dependency lock
         run: git diff --exit-code -- mobile/pubspec.lock
 
   ios-simulator:
+    needs: scope
+    if: needs.scope.outputs.builds == 'true'
     name: iOS simulator build (no signing or device acceptance)
     runs-on: macos-15-intel
     timeout-minutes: 35
     env:
       FLUTTER_BIN: ${{ github.workspace }}/flutter-sdk/bin/flutter
+      PUB_CACHE: ${{ runner.temp }}/familytv-pub
     steps:
       - name: Check out Family TV
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,11 +169,54 @@ jobs:
           test "$(git -C flutter-sdk rev-parse HEAD)" = ab2912035e160d9cad6306df307576da6128ebdb
           xcodebuild -version
           xcrun --sdk iphonesimulator --show-sdk-version
+      # Cache only public downloaded package content/hashes; never phone keys or SDK state.
+      - name: Cache locked public Pub dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ env.PUB_CACHE }}/hosted
+            ${{ env.PUB_CACHE }}/hosted-hashes
+          key: familytv-v1-${{ runner.os }}-${{ runner.arch }}-pub-ab291203-${{ hashFiles('mobile/pubspec.lock') }}
       - name: Resolve locked dependencies
         run: sh scripts/flutter.sh pub get --enforce-lockfile
+      - name: Verify bounded native iOS artwork reading
+        run: sh tests/check-ios-reader.sh
       - name: Build the iOS simulator app without signing
         run: sh scripts/flutter.sh build ios --simulator --debug --no-codesign
       - name: Verify dependency lock and report scope
         run: |
           git diff --exit-code -- mobile/pubspec.lock
           echo 'iOS simulator compilation only: no phone/TV, pairing, permissions, memory or latency acceptance.' >> "$GITHUB_STEP_SUMMARY"
+
+  result:
+    name: Validation result
+    if: always()
+    needs: [scope, check-and-build, mobile, ios-simulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    env:
+      VALIDATION_SCOPE_RESULT: ${{ needs.scope.result }}
+      BUILDS: ${{ needs.scope.outputs.builds }}
+      JAVA_RESULT: ${{ needs['check-and-build'].result }}
+      MOBILE_RESULT: ${{ needs.mobile.result }}
+      IOS_RESULT: ${{ needs['ios-simulator'].result }}
+    steps:
+      - name: Require the selected gates and report actual scope
+        shell: bash
+        run: |
+          set -eu
+          test "$VALIDATION_SCOPE_RESULT" = success
+          if [ "$BUILDS" = true ]; then
+            for result in "$JAVA_RESULT" "$MOBILE_RESULT" "$IOS_RESULT"; do
+              test "$result" = success
+            done
+            echo 'All required host, Android and iOS simulator gates passed. No physical-device acceptance is implied.' >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$BUILDS" = false ]; then
+            for result in "$JAVA_RESULT" "$MOBILE_RESULT" "$IOS_RESULT"; do
+              test "$result" = skipped
+            done
+            echo 'Documentation/media-only update; scope tests passed. Platform builds were intentionally not run; this is not new build or device evidence.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Validation scope missing or invalid.' >&2
+            exit 1
+          fi
