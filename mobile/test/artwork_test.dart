@@ -102,6 +102,24 @@ void main() {
     expect(find.text('Artwork saved.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('native picker failure retains the crop and permits retry', (tester) async {
+    final api = FakeArtwork();
+    await screen(tester, api);
+    final dynamic state = tester.state(find.byType(ArtworkScreen));
+    await tester.runAsync(() async { await state.pick(); });
+    await tester.pumpAndSettle();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('familytv/artwork-picker'),
+      (_) async => throw PlatformException(code: 'picker', message: 'Unavailable'),
+    );
+    await tester.runAsync(() async { await state.pick(); });
+    await tester.pumpAndSettle();
+    expect(find.byType(RawImage), findsOneWidget);
+    expect(find.text('Choose image'), findsOneWidget);
+    expect(api.uploads, 0);
+    expect(tester.takeException(), null);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('invalid picked data cannot be uploaded', (tester) async {
     final api = FakeArtwork();
     await screen(tester, api, corrupt: true);
