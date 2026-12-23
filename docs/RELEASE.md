@@ -89,6 +89,19 @@ v1.0.0 or claim a speed advantage from build/widget evidence. Current CI results
 publication hashes and download-verification evidence are linked from
 [PROGRESS.md](PROGRESS.md) and the public project board.
 
+## Published candidate — 2026-12-23
+
+[v0.4.0-rc.1 prerelease and APK downloads](https://github.com/DarkCodexUser999/family-tv/releases/tag/v0.4.0-rc.1).
+Tag/source: `79df39129615781fb23a8f6ae769b290e9e126a9`.
+[All CI jobs passed](https://github.com/DarkCodexUser999/family-tv/actions/runs/51300699055) on that commit.
+
+Before upload, both APKs passed the package, SDK, version, size, SHA-256 and signer
+checks of `verify-release.py`, with the same certificates as 0.3.0-rc.1. After upload,
+the SHA-256 digests GitHub reports for all four assets matched the local files; the
+assets were not downloaded again. The files are kept under
+`FireTvRemote/tools/releases/v0.4.0-rc.1/`. `package-release.py` cannot finish on that
+ExFAT drive (no atomic no-replace rename): package into an APFS folder, then copy.
+
 ## Published candidate and download verification — 2026-11-30
 
 [Public prerelease and APK downloads](https://github.com/DarkCodexUser999/family-tv/releases/tag/v0.3.0-rc.1).
