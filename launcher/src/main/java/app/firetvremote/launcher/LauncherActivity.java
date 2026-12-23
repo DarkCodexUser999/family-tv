@@ -20,6 +20,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,12 +38,14 @@ public final class LauncherActivity extends Activity {
     private final android.content.BroadcastReceiver packageChanges=new android.content.BroadcastReceiver(){
         @Override public void onReceive(android.content.Context context,Intent intent){
             catalogDirty=true;
+            snapshotFile().delete();
             app.firetvremote.launcher.lan.LauncherBridge.SHARED.apps=null;
             app.firetvremote.launcher.lan.LauncherBridge.SHARED.management=null;
             if(!isSettingsLaunchPaused && !isFinishing())recreate();
         }
     };
     private boolean isSettingsLaunchPaused;
+    private static boolean rebuiltFromDisk;
     private boolean settingsOpening;
     private Button firstFavorite;
     private FocusTrace trace;
@@ -133,14 +136,52 @@ public final class LauncherActivity extends Activity {
         scene.addView(backdrop, new FrameLayout.LayoutParams(-1, px(760)));
 
         setContentView(scene);
+        getWindow().setBackgroundDrawable(null); // The scene is opaque; do not paint the screen twice.
         final String restore = savedInstanceState == null
                 ? getPreferences(MODE_PRIVATE).getString("last-focus", null)
                 : savedInstanceState.getString("last-focus");
         lastSavedFocus = restore;
-        artwork.submit(() -> loadCatalog(restore));
+        final long build = installStamp();
+        final HomeSnapshot saved = HomeSnapshot.read(snapshotFile());
+        final HomeSnapshot shown = saved != null && usable(saved, build) ? saved : null;
+        if (shown != null) {
+            rowData.addAll(tiles(shown.rows));
+            buildHome();
+            restoreFocus(restore);
+            // Keep the art worker free for the tiles already on screen.
+            artwork.submitCatalog(() -> loadCatalog(restore, shown, build));
+        } else artwork.submit(() -> loadCatalog(restore, null, build));
     }
 
-    private void loadCatalog(String restore) {
+    private File snapshotFile() { return new File(getFilesDir(), "home-snapshot"); }
+
+    private long installStamp() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return 0; }
+    }
+
+    private boolean usable(HomeSnapshot saved, long build) {
+        app.firetvremote.launcher.lan.RowsEndpoint config=app.firetvremote.launcher.lan.LauncherBridge.SHARED.rows;
+        return saved.build == build
+                && saved.hiddenRevision == RuntimeConfigStore.hidden(this,hiddenPackages).snapshot().revision
+                && (config == null || saved.rowsRevision == config.snapshot().revision);
+    }
+
+    private List<List<TileData>> tiles(List<List<CatalogEntry>> arranged) {
+        List<List<TileData>> prepared = new ArrayList<>();
+        for (List<CatalogEntry> row : arranged) {
+            List<TileData> tiles = new ArrayList<>();
+            for (CatalogEntry entry : row) {
+                Intent intent = AppCatalog.intent(entry.route);
+                tiles.add(new TileData(entry, () -> openIntent(entry.label, intent)));
+                Log.i(LOG_TAG, "RowTile " + entry.route.pkg);
+            }
+            prepared.add(tiles);
+        }
+        return prepared;
+    }
+
+    private void loadCatalog(String restore, HomeSnapshot shown, long build) {
         Map<String, CatalogEntry> installed;
         try {
             installed = AppCatalog.list(this, java.util.Collections.emptySet(), ownTaskPackages, artwork);
@@ -148,6 +189,7 @@ public final class LauncherActivity extends Activity {
             Log.w(LOG_TAG, "App discovery unavailable", error);
             runOnUiThread(() -> {
                 if (catalogDirty || isDestroyed() || isFinishing()) return;
+                if (shown != null) return; // The saved home stays usable.
                 catalogFailed = true;
                 buildHome();
             });
@@ -160,26 +202,28 @@ public final class LauncherActivity extends Activity {
         installed.keySet().removeAll(exclusions.snapshot().packages);
         final app.firetvremote.launcher.lan.RowsEndpoint config=RuntimeConfigStore.open(this,RowConfig.read(this),installed.keySet());
         final app.firetvremote.launcher.lan.RowsEndpoint.State rowSettings=config.snapshot();
-        List<List<TileData>> prepared = new ArrayList<>();
-        for (List<CatalogEntry> row : CatalogRows.arrange(installed, rowSettings.rows)) {
-            List<TileData> tiles = new ArrayList<>();
-            for (CatalogEntry entry : row) {
-                if (artwork.cancelled()) return;
-                Intent intent = AppCatalog.intent(entry.route);
-                tiles.add(new TileData(entry, () -> openIntent(entry.label, intent)));
-                Log.i(LOG_TAG, "RowTile " + entry.route.pkg);
-            }
-            prepared.add(tiles);
-        }
+        if (artwork.cancelled()) return;
+        final HomeSnapshot current = new HomeSnapshot(build, rowSettings.revision, hiddenRevision,
+                CatalogRows.arrange(installed, rowSettings.rows));
+        final boolean unchanged = current.sameAs(shown);
+        final boolean stored = unchanged || current.write(snapshotFile());
         runOnUiThread(() -> {
             if (catalogDirty || isDestroyed() || isFinishing()) return;
             if(config.snapshot().revision!=rowSettings.revision || exclusions.snapshot().revision!=hiddenRevision){recreate();return;}
             loadedRowsRevision=rowSettings.revision;loadedHiddenRevision=hiddenRevision;
             app.firetvremote.launcher.lan.LauncherBridge.SHARED.hidden=exclusions;
             app.firetvremote.launcher.lan.LauncherBridge.SHARED.rows=config;
-            rowData.addAll(prepared);
-            buildHome();
-            restoreFocus(restore);
+            if (shown == null) {
+                rowData.addAll(tiles(current.rows));
+                buildHome();
+                restoreFocus(restore);
+            } else if (!unchanged && stored && !rebuiltFromDisk) {
+                // Apps changed while we were away. Rebuild once; never interrupt a launch.
+                rebuiltFromDisk = true;
+                if (pendingTile == null && !isSettingsLaunchPaused) recreate();
+                else catalogDirty = true; // onResume rebuilds when the person comes back.
+                return;
+            } else if (unchanged) rebuiltFromDisk = false;
             if(app.firetvremote.launcher.lan.LanService.enabled(this))
                 artwork.submitCatalog(() -> preparePhoneCatalog(managementInstalled));
         });
@@ -658,6 +702,10 @@ public final class LauncherActivity extends Activity {
     @Override
     public boolean onKeyUp(int code, KeyEvent event) {
         if (code == KeyEvent.KEYCODE_MENU) {
+            View focused = getCurrentFocus();
+            for (int row = 0; trays != null && row < trays.length; row++)
+                if (focused != null && focused.getParent() == trays[row]
+                        && showTileOptions(row, (Integer)focused.getTag())) return true;
             showOptions();
             return true;
         }
@@ -708,8 +756,20 @@ public final class LauncherActivity extends Activity {
                         "Remote connection details", "Pair a phone", "Revoke all phone access", "Forget legacy phones",
                         "Fire TV Settings"));
         if (catalogFailed) options.add("Retry loading apps");
-        showRemoteDialog(new AlertDialog.Builder(this).setTitle("Family TV settings")
+        final android.content.SharedPreferences startup = getSharedPreferences(BootReceiver.PREFS, MODE_PRIVATE);
+        final boolean openOnBoot = startup.getBoolean(BootReceiver.OPEN_ON_BOOT, false);
+        final String bootOption = "Open after restart: " + (openOnBoot ? "ON" : "OFF"), hiddenOption = "Hidden apps";
+        options.add(hiddenOption);
+        options.add(bootOption);
+        showRemoteDialog(new AlertDialog.Builder(this).setTitle("Family TV settings (hold OK on an app to edit)")
                 .setItems(options.toArray(new String[0]), (dialog, choice) -> {
+                    if (hiddenOption.equals(options.get(choice))) { showHiddenApps(); return; }
+                    if (bootOption.equals(options.get(choice))) {
+                        startup.edit().putBoolean(BootReceiver.OPEN_ON_BOOT, !openOnBoot).apply();
+                        Toast.makeText(this, openOnBoot ? "Family TV will not open after restart"
+                                : "Family TV will try to open after restart", Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     if (choice == 6) { recreate(); return; }
                     if (choice == 5) { openFireSettings(); return; }
                     if (choice == 0) {
@@ -733,6 +793,110 @@ public final class LauncherActivity extends Activity {
                             .setPositiveButton("Forget", (confirm, which) ->
                                     getSharedPreferences("paired-phones", MODE_PRIVATE).edit().clear().apply()));
                 }).setNegativeButton("Close", null));
+    }
+
+    private boolean editable() {
+        return remoteDialog == null && pendingTile == null && !settingsOpening && loadedRowsRevision >= 0
+                && app.firetvremote.launcher.lan.LauncherBridge.SHARED.rows != null;
+    }
+
+    /** Hold OK or press Menu on an app: the TV remote's way to arrange the home screen. */
+    private boolean showTileOptions(int row, int column) {
+        if (!editable()) return false;
+        wantedRow = -1;
+        confirmKey = null;
+        final TileData tile = rowData.get(row).get(column);
+        final List<List<String>> rows = new ArrayList<>();
+        for (List<TileData> tiles : rowData) {
+            List<String> packages = new ArrayList<>();
+            for (TileData item : tiles) packages.add(item.pkg);
+            rows.add(packages);
+        }
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> actions = new ArrayList<>();
+        if (row != 0 || column != 0) {
+            labels.add("Move to front");
+            actions.add(() -> saveRows(TileEdits.moveTo(rows, row, column, 0, 0)));
+        }
+        if (TileEdits.canShift(rows, row, column, -1)) {
+            labels.add("Move left");
+            actions.add(() -> saveRows(TileEdits.shift(rows, row, column, -1)));
+        }
+        if (TileEdits.canShift(rows, row, column, 1)) {
+            labels.add("Move right");
+            actions.add(() -> saveRows(TileEdits.shift(rows, row, column, 1)));
+        }
+        if (row > 0) {
+            labels.add("Move to row above");
+            actions.add(() -> saveRows(TileEdits.moveTo(rows, row, column, row - 1, column)));
+        }
+        if (row + 1 < rows.size()) {
+            labels.add("Move to row below");
+            actions.add(() -> saveRows(TileEdits.moveTo(rows, row, column, row + 1, column)));
+        }
+        labels.add("Hide app");
+        actions.add(() -> saveHidden(tile.pkg, true));
+        labels.add("Family TV settings");
+        actions.add(this::showOptions);
+        showRemoteDialog(new AlertDialog.Builder(this).setTitle(tile.label)
+                .setItems(labels.toArray(new String[0]), (dialog, choice) -> {
+                    dialog.dismiss();
+                    remoteDialog = null; // The dismiss callback arrives after the next dialog is requested.
+                    actions.get(choice).run();
+                }).setNegativeButton("Close", null));
+        return true;
+    }
+
+    private void showHiddenApps() {
+        app.firetvremote.launcher.lan.HiddenEndpoint hidden = app.firetvremote.launcher.lan.LauncherBridge.SHARED.hidden;
+        if (hidden == null) return;
+        final List<String> packages = new ArrayList<>(), labels = new ArrayList<>();
+        android.content.pm.PackageManager manager = getPackageManager();
+        for (String pkg : hidden.snapshot().packages) {
+            try {
+                labels.add(manager.getApplicationInfo(pkg, 0).loadLabel(manager).toString());
+                packages.add(pkg);
+            } catch (android.content.pm.PackageManager.NameNotFoundException notInstalled) { /* Nothing to show. */ }
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("Hidden apps (choose one to show it)")
+                .setNegativeButton("Close", null);
+        if (packages.isEmpty()) builder.setMessage("No installed apps are hidden.");
+        else builder.setItems(labels.toArray(new String[0]), (dialog, choice) -> saveHidden(packages.get(choice), false));
+        showRemoteDialog(builder);
+    }
+
+    private void saveRows(List<List<String>> next) {
+        final app.firetvremote.launcher.lan.RowsEndpoint config = app.firetvremote.launcher.lan.LauncherBridge.SHARED.rows;
+        artwork.submit(() -> {
+            app.firetvremote.launcher.lan.RowsEndpoint.State now = config.snapshot();
+            List<app.firetvremote.launcher.lan.AppsEndpoint.App> known = new ArrayList<>();
+            for (List<String> row : next) for (String pkg : row)
+                known.add(new app.firetvremote.launcher.lan.AppsEndpoint.App(pkg, pkg, null));
+            finishEdit(config.replace(new app.firetvremote.launcher.lan.RowsEndpoint.State(now.revision, next).json(),
+                    "\"" + now.revision + "\"",
+                    new app.firetvremote.launcher.lan.AppsEndpoint(0, known), () -> true));
+        });
+    }
+
+    private void saveHidden(String pkg, boolean hide) {
+        final app.firetvremote.launcher.lan.HiddenEndpoint hidden = app.firetvremote.launcher.lan.LauncherBridge.SHARED.hidden;
+        artwork.submit(() -> {
+            app.firetvremote.launcher.lan.HiddenEndpoint.State now = hidden.snapshot();
+            java.util.Set<String> next = new java.util.LinkedHashSet<>(now.packages);
+            if (hide) next.add(pkg); else next.remove(pkg);
+            finishEdit(hidden.replace(new app.firetvremote.launcher.lan.HiddenEndpoint.State(now.revision, next).json(),
+                    "\"" + now.revision + "\"", new app.firetvremote.launcher.lan.AppsEndpoint(0,
+                            java.util.Collections.singletonList(
+                                    new app.firetvremote.launcher.lan.AppsEndpoint.App(pkg, pkg, null))), () -> true));
+        });
+    }
+
+    private void finishEdit(String error) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (error == null) applyRowsIfReady();
+            else Toast.makeText(this, "Could not save the change", Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void showRemoteDialog(AlertDialog.Builder builder) {
@@ -846,6 +1010,7 @@ public final class LauncherActivity extends Activity {
             tileButton.postDelayed(releasePending, 5000);
             tileButton.postOnAnimation(afterFeedback);
         });
+        tileButton.setOnLongClickListener(view -> showTileOptions(row, column));
         focusTargets.put(key, button);
 
         return button;

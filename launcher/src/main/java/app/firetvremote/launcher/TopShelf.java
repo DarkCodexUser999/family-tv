@@ -37,6 +37,7 @@ final class TopShelf extends FrameLayout {
         getContext().unregisterReceiver(connectivity);
         super.onDetachedFromWindow();
     }
+    private static final long SETTLE_MS = 150;
     private boolean rapid;
     private int tint;
     private final Paint gradient = new Paint();
@@ -86,7 +87,6 @@ final class TopShelf extends FrameLayout {
         super(context);
         this.artwork = artwork;
         setWillNotDraw(false);
-        setBackgroundColor(0xff050609);
         previous = new ImageView(context);
         previous.setScaleType(ImageView.ScaleType.CENTER_CROP);
         addView(previous, new LayoutParams(-1,-1));
@@ -112,7 +112,8 @@ final class TopShelf extends FrameLayout {
         previous.setImageDrawable(null);
         image.setImageDrawable(null);
         removeCallbacks(settle);
-        if (!suspended) postOnAnimation(settle);
+        // A 1280x720 decode per key press competes with scrolling on the stick.
+        if (!suspended) postDelayed(settle, SETTLE_MS);
     }
 
     private void settleSelection() {

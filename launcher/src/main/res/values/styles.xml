@@ -1,0 +1,7 @@
+<resources>
+    <color name="home_background">#ff050609</color>
+    <!-- Matches the home scene, so a cold start does not flash the grey system background. -->
+    <style name="FamilyTV" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/home_background</item>
+    </style>
+</resources>

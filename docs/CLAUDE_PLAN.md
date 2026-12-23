@@ -88,53 +88,21 @@ I read the app and server source and the config. Tests, the large API descriptio
 | P11 | Project risk. Uncommitted work and the signing key are on one ExFAT SSD | Day 1 |
 | P12 | Check. The default rows include old apps (for example JioCinema, since merged into JioHotstar). Many apps are also dropping Android 5 | Day 2: open each app and note which still play |
 
-## 6. How we work each day
+## 6. Phases (replaces the daily plan)
 
-1. You say **"Day N"**. I read this file, then explain the goal in a few lines.
-2. One goal per day, about 1–2 hours. A day is a session, not a date.
-3. Fix, add a test, run the checks, show you the result, commit when you agree.
-4. **Done** means seen working on your TV, when the change affects the TV.
-5. Rules: keep API 22 and 1 GB RAM; do not disable Amazon Home or system apps; do not uninstall or clear data; do not change or publish the signing key or any tokens.
+Decided 2026-12-23: work in phases, without device testing for now. Speed on the TV comes first. Android phones only, so iPhone work is dropped. Amazon's Fire TV phone app already
+controls the stick well, so the phone link is lowest priority.
 
-## 7. Daily plan
-
-### Week 1: make it safe and find out what is true
-
-| Day | Goal | You do | Done when |
-|---|---|---|---|
-| 1 | Save the work. Commit Codex's changes on a branch with the CI step fixed; back up the signing key | Choose a second place for the key (another drive) | Branch committed; key has two copies |
-| 2 | Connect to the stick with ADB. Record the installed version, open every app, measure memory, start time and key delay with Remote OFF | Turn on ADB debugging; be near the TV; try Amazon's free Fire TV phone app | A written baseline |
-| 3 | Decide direction (below) | Answer three questions | Plan adjusted |
-| 4 | Install the current build over the old one (same key). Check focus, launch, Back, login, Remote ON/OFF | Use the physical remote and report | Pass/fail list, new measurements |
-
-**Day 3 questions:** Is Family TV now faster than Amazon Home for your family? Do you need the phone remote at all if Amazon's app works? Would you rather replace the stick than tune it? If a new stick is likely, we skip stick-specific tuning (Days 5–6).
-
-### Week 2: speed and daily comfort
-
-| Day | Goal | Done when |
+| Phase | Content | State |
 |---|---|---|
-| 5 | Fix P4 (tile cache) | Second start reuses saved tiles |
-| 6 | Fix the biggest delay found on Day 2 or 4 | Before/after numbers on the TV |
-| 7 | Fixed port (first half of P1) | Still connected after TV restart |
-| 8 | Phone finds the TV again (second half of P1) | Still connected after router gives a new IP |
-| 9 | Easy pairing (P3) | A family member pairs without help |
-| 10 | Start after reboot (P2) | Restart stick, phone connects, or we record that Fire OS blocks it |
+| 1. Safety | Codex's work committed on `claude/finish`; signing key backed up outside the repository | Done |
+| 2. Speed | Home drawn from the saved layout before the app list is read; tile cache no longer deletes itself (P4); top picture loads after the selection rests; fewer full-screen paint layers | Code done, **not seen on any screen** |
+| 3. Daily use | Hold OK or press Menu on an app to move or hide it (P6); "Hidden apps"; optional "Open after restart" | Code done, **not seen on any screen** |
+| 4. Visual check | Run on an emulator (needs a download) | Not started |
+| 5. Phone link | P1, P2, P3, P7, P8 | Not started |
+| 6. Cleanup and release | P9, P10, P12, docs, remove `remote/`, release APK | Not started |
 
-### Week 3: control and editing
+Rules: keep API 22 and 1 GB RAM; do not disable Amazon Home or system apps; do not uninstall or
+clear data; do not change or publish the signing key or any tokens.
 
-| Day | Goal | Done when |
-|---|---|---|
-| 11 | Timeouts and icon loading (P7, P8) | 100 key presses with no false disconnect |
-| 12 | Control inside other apps (P5). Cheapest first: Amazon's phone app, plus a small laptop script using `adb` keys (works in all apps, but can be slow, and ADB debugging must stay on, which lets others on your Wi-Fi try to connect) | You can pause Netflix without the stick remote |
-| 13 | Edit rows and hide apps with the TV remote (P6) | Done using only the remote |
-| 14 | Small fixes: P9, P10, About version, remove dead `remote/` app | Checks pass |
-
-### Week 4: finish
-
-| Day | Goal | Done when |
-|---|---|---|
-| 15 | Make docs match reality | Section 4 has no open rows |
-| 16 | Test your family's Android phones (needs the Flutter disk image) | Each phone passes or has a note |
-| 17 | iPhone, only if needed. Needs full Xcode; a free Apple account install expires after 7 days | Installed, or dropped on purpose |
-| 18 | Stress: Wi-Fi off, stick restart, long use, memory | No crash; memory recorded |
-| 19 | Release or stay prerelease; delete old copies after you approve the list | Honest release notes |
+Limits: HOME on the physical remote still opens Amazon Home. No speed gain has been measured.

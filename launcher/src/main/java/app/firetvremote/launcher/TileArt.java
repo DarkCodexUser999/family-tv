@@ -1,6 +1,7 @@
 package app.firetvremote.launcher;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
@@ -12,8 +13,8 @@ final class TileArt {
     private final Context app;
     TileArt(Context context) { app = context.getApplicationContext(); }
 
-    Bitmap render(ResolveInfo info, int w, int h) {
-        String pkg = info.activityInfo.packageName;
+    /** info may be null when the home was drawn from the saved layout. */
+    Bitmap render(String pkg, ResolveInfo info, int w, int h) {
         File override = ArtworkFiles.tile(pkg);
         File disk = null;
         try {
@@ -21,11 +22,13 @@ final class TileArt {
             String stamp = override == null ? "none" : override.length() + "-" + override.lastModified();
             File dir = new File(app.getCacheDir(), "tiles-v3/" + pkg);
             if (dir.isDirectory() || dir.mkdirs()) {
-                disk = new File(dir, version + "-" + stamp + "-" + w + "x" + h + ".png");
+                disk = new File(dir, version + "-" + stamp + TileFiles.suffix(w, h));
                 Bitmap saved = ArtworkFiles.decode(disk.isFile() ? disk : null, w, h, Bitmap.Config.ARGB_8888);
                 if (saved != null) return saved;
             }
         } catch (android.content.pm.PackageManager.NameNotFoundException | SecurityException ignored) { }
+        if (info == null) info = resolve(pkg);
+        if (info == null) return null;
         Bitmap tile = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(tile);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -62,18 +65,28 @@ final class TileArt {
         canvas.drawBitmap(picture, null, new RectF((w-pw)/2, (h-ph)/2, (w+pw)/2, (h+ph)/2), paint);
         picture.recycle();
         if (disk != null) {
-            File temp = new File(disk.getParentFile(), "tile.tmp");
+            File temp = new File(disk.getParentFile(), "tile-" + w + "x" + h + ".tmp");
             try {
                 try (FileOutputStream out = new FileOutputStream(temp)) {
                     if (!tile.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new IOException();
                 }
                 if (temp.renameTo(disk)) {
                     File[] old = disk.getParentFile().listFiles();
-                    if (old != null) for (File f : old) if (!f.equals(disk)) f.delete();
+                    if (old != null) for (File f : old)
+                        if (TileFiles.obsolete(f.getName(), disk.getName(), w, h)) f.delete();
                 }
             } catch (IOException | SecurityException ignored) { } finally { temp.delete(); }
         }
         return tile;
+    }
+
+    private ResolveInfo resolve(String pkg) {
+        for (String category : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
+            Intent query = new Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(pkg);
+            java.util.List<ResolveInfo> found = app.getPackageManager().queryIntentActivities(query, 0);
+            if (!found.isEmpty()) return found.get(0);
+        }
+        return null;
     }
 
     private static int uniformEdge(Bitmap b) {

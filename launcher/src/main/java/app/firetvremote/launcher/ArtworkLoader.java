@@ -38,7 +38,7 @@ final class ArtworkLoader implements AppCatalog.ArtworkSource {
     private final ArtCache cache = new ArtCache();
     private final TileArt tiles;
     private final TmdbShelf provider;
-    private final Map<String, ResolveInfo> icons = new HashMap<>();
+    private final Map<String, ResolveInfo> icons = java.util.Collections.synchronizedMap(new HashMap<String, ResolveInfo>());
     private final Map<String, File> backdrops = new HashMap<>();
     private volatile boolean closed;
 
@@ -56,11 +56,16 @@ final class ArtworkLoader implements AppCatalog.ArtworkSource {
 
     @Override public void register(String pkg, ResolveInfo info) {
         icons.put(pkg, info);
-        backdrops.put(pkg, ArtworkFiles.backdrop(pkg));
+        synchronized(backdrops){backdrops.put(pkg, ArtworkFiles.backdrop(pkg));}
     }
 
-    // Catalog registration completes before rows are posted to the UI.
-    File backdrop(String pkg) { synchronized(backdrops){return backdrops.get(pkg);} }
+    // A home drawn from the saved layout can ask before registration reaches this app.
+    File backdrop(String pkg) {
+        synchronized(backdrops){
+            if(!backdrops.containsKey(pkg))backdrops.put(pkg, ArtworkFiles.backdrop(pkg));
+            return backdrops.get(pkg);
+        }
+    }
     List<File> images(String pkg) { return provider.images(pkg); }
 
     void refresh(Runnable changed, Runnable finished) {
@@ -82,7 +87,7 @@ final class ArtworkLoader implements AppCatalog.ArtworkSource {
             if (cancelled()) return null;
             Bitmap bitmap = cache.get(key);
             if (bitmap == null) {
-                bitmap = tiles.render(icons.get(pkg), width, height);
+                bitmap = tiles.render(pkg, icons.get(pkg), width, height);
                 if (bitmap != null) cache.put(key, bitmap);
             }
             return bitmap;
