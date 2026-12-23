@@ -74,5 +74,7 @@ class ScopeTest(unittest.TestCase):
         self.assertIn('Platform builds were intentionally not run',workflow)
         self.assertIn('VALIDATION_SCOPE_RESULT',workflow)
 
+        # GitHub rejects the whole workflow (no jobs run) if job-level env reads runner.*.
+        self.assertNotRegex(workflow, r'(?m)^      [A-Z_]+: .*\$\{\{ *runner\.')
 
 if __name__ == '__main__': unittest.main()

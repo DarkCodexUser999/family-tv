@@ -93,9 +93,11 @@ jobs:
     env:
       FLUTTER_BIN: ${{ github.workspace }}/flutter-sdk/bin/flutter
       FAMILYTV_REQUIRE_INTEROP: '1'
-      PUB_CACHE: ${{ runner.temp }}/familytv-pub
-      GRADLE_USER_HOME: ${{ runner.temp }}/familytv-gradle
     steps:
+      - name: Keep downloaded dependencies in the runner temp folder
+        run: |
+          echo "PUB_CACHE=$RUNNER_TEMP/familytv-pub" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/familytv-gradle" >> "$GITHUB_ENV"
       - name: Check out Family TV
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -151,8 +153,11 @@ jobs:
     timeout-minutes: 35
     env:
       FLUTTER_BIN: ${{ github.workspace }}/flutter-sdk/bin/flutter
-      PUB_CACHE: ${{ runner.temp }}/familytv-pub
     steps:
+      - name: Keep downloaded dependencies in the runner temp folder
+        run: |
+          echo "PUB_CACHE=$RUNNER_TEMP/familytv-pub" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/familytv-gradle" >> "$GITHUB_ENV"
       - name: Check out Family TV
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
