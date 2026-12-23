@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn here because Android 5.1 fonts may lack the gear character. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#fff5f7ff" android:pathData="M19.60,7.58 L20.40,1.28 L27.60,1.28 L28.40,7.58 L32.50,9.28 L37.52,5.39 L42.61,10.48 L38.72,15.50 L40.42,19.60 L46.72,20.40 L46.72,27.60 L40.42,28.40 L38.72,32.50 L42.61,37.52 L37.52,42.61 L32.50,38.72 L28.40,40.42 L27.60,46.72 L20.40,46.72 L19.60,40.42 L15.50,38.72 L10.48,42.61 L5.39,37.52 L9.28,32.50 L7.58,28.40 L1.28,27.60 L1.28,20.40 L7.58,19.60 L9.28,15.50 L5.39,10.48 L10.48,5.39 L15.50,9.28 Z M24,16 A8,8 0 1,0 24,32 A8,8 0 1,0 24,16 Z" />
+</vector>

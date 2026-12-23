@@ -291,11 +291,10 @@ public final class LauncherActivity extends Activity {
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(px(330), px(96), Gravity.TOP | Gravity.RIGHT);
         cp.topMargin = px(54); cp.rightMargin = px(220); scene.addView(clock, cp);
         gear = new Button(this);
-        gear.setId(View.generateViewId()); gear.setText("⚙"); gear.setContentDescription("Family TV settings");
-        gear.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(64));
-        gear.setTextColor(PRIMARY_TEXT); gear.setPadding(0,0,0,0); gear.setStateListAnimator(null);
-        final Drawable settingsIdle = settingsSurface(false);
-        final Drawable settingsFocused = settingsSurface(true);
+        gear.setId(View.generateViewId()); gear.setText(""); gear.setContentDescription("Family TV settings");
+        gear.setPadding(0,0,0,0); gear.setStateListAnimator(null);
+        final Drawable settingsIdle = withGear(settingsSurface(false));
+        final Drawable settingsFocused = withGear(settingsSurface(true));
         gear.setBackground(settingsIdle);
         gear.setOnFocusChangeListener((v, focused) -> {
             gear.setBackground(focused ? settingsFocused : settingsIdle);
@@ -555,6 +554,13 @@ public final class LauncherActivity extends Activity {
         shape.setCornerRadius(px(30));
         shape.setStroke(px(focused ? 4 : 1), focused ? 0xffffffff : 0xff657080);
         return shape;
+    }
+
+    private Drawable withGear(Drawable surface) {
+        Drawable icon = getDrawable(getResources().getIdentifier("ic_settings", "drawable", getPackageName()));
+        android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(new Drawable[]{surface, icon});
+        layers.setLayerInset(1, px(22), px(22), px(22), px(22));
+        return layers;
     }
 
     private Drawable traySurface() {
