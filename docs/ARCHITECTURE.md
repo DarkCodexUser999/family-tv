@@ -1,14 +1,16 @@
 # Family TV Remote architecture
 
-Status: Days 8–9 development on 2026-11-24 adds iPhone local-network recovery/source checks and a revisioned phone row editor over private atomic TV overrides. Week 1 alpha remains frozen at `v0.1.0-alpha.1`. Host/build evidence is in DAY_8_IOS.md, DAY_9_ROWS.md and PROGRESS.md. Day 10 implements revisioned hidden-app management; uploads, phone-side provider configuration and richer status remain planned. Physical Fire OS/iOS, memory and latency acceptance remains pending; full Xcode is absent.
+Status (2026-12-23): the launcher, its opt-in LAN server and the Flutter phone app exist and pass
+host checks. Physical Fire TV behavior, memory and latency are unverified. Sections below include the
+original design intent; where they differ, the code and `protocol/openapi.yaml` are authoritative.
 
 ## Stack and repository
 
 | Path | Responsibility |
 |---|---|
 | `/launcher` | Existing Java/native-Views API 22 launcher; new `lan/` adapter, bounded HTTP/WS server, pairing store, settings toggle and NSD registration |
-| `/mobile` | Published Flutter pairing app source; later features planned: `lib/core/{api,discovery,storage}`, `lib/features/{pairing,remote,apps,rows,artwork,status}`, `test/`, `integration_test/`, generated Android/iOS hosts |
-| `/protocol` | Planned `openapi.yaml`, `events.schema.json`, `fixtures/`, `SECURITY.md`; language-neutral v1 contract |
+| `/mobile` | Flutter phone app: `lib/core/{api,discovery,storage}`, `lib/features/{pairing,remote,apps,rows,artwork,status}`, `test/`, Android/iOS hosts |
+| `/protocol` | `openapi.yaml`, `events.schema.json`, `fixtures/`, `SECURITY.md`; language-neutral v1 contract |
 | `/docs` | Architecture, PLAN.md, PROGRESS.md, setup, acceptance evidence and release notes |
 | `/remote`, `/shared` | Legacy Android companion and challenge-response protocol; preserve until migration acceptance; never run both listeners by default |
 
@@ -49,21 +51,17 @@ All JSON is UTF-8. Responses include `apiVersion:1`; errors use `{error:{code,me
 | `GET /v1/status` | Cached enabled/foreground/canNavigate/catalogRevision/artwork job status; TMDB configured boolean only |
 | `GET /v1/apps` | Paginated cached `{package,label,hidden,iconRevision}` list; bounded local thumbnail endpoint |
 | `GET /v1/apps/{package}/icon` | Cached PNG ≤8192 bytes at 96×54; authenticated, no-store, no filesystem path |
-| `POST /v1/actions` | `{id,action}` with UP/DOWN/LEFT/RIGHT/OK/BACK/HOME/OPTIONS; semantic bridge, foreground only |
 | `POST /v1/apps/{package}/launch` | `{id,revision}` → `{apiVersion,id,accepted}`; existing tile callback, reject hidden/missing/stale apps |
 | `GET/PUT /v1/rows` | Read or replace ≤4 rows, ≤6 unique package IDs each, `If-Match`; unknown IDs rejected; leftovers policy preserved |
 | `GET/PUT /v1/hidden` | Read or replace hidden IDs, `If-Match`; includes Sony LIV baseline and never disables/uninstalls anything |
 | `PUT/DELETE /v1/artwork/{package}/{tile|backdrop}` | One streamed JPEG/PNG upload or delete override → revision; strict installed-package allowlist |
-| `PUT/DELETE /v1/settings/tmdb` | Set `{key}` or remove → `{configured}` only; never echo the secret |
-| `POST /v1/backdrops/refresh` | `{scope:"focused"|"all"}` → 202/job ID; coalesce duplicate jobs, one worker, cancellable |
-| `DELETE /v1/pairings/{deviceId}` | Revoke own device; deleting other phones is TV-only |
 | `GET /v1/events` (WSS upgrade) | Authenticated actions/acks, focus, lifecycle, revisions and job progress |
 
 WS envelope: `{v:1,type,id,payload}`; commands receive `ack` or `error` with the same ID. Input expires after 500 ms; bounded dedup cache retains the last 64 IDs per phone for at most ten seconds; cached duplicates never re-execute. The current dispatcher has ≤8 queued inputs globally (stricter than the per-client target); coalesce focus/status output and disconnect clients that do not read. No continuous focus polling or application heartbeat; rely on lifecycle/network events, and bounded reconnect backoff only while the phone is active. Reconnect receives a fresh state snapshot; old queued actions are never replayed. Actions are capped at 20/s/phone and 30/s globally; HTTP 10 requests/s/phone with small burst capacity.
 
 ## Artwork, TMDB and configuration
 
-Upload one binary body (not base64), ≤2 MiB, decoded bounds ≤4096×4096 and ≤8 megapixels. Validate magic bytes/type, never filenames supplied by a client; sample down before decode, cap tile at current output size and backdrop at 640×240 RGB_565. Single upload worker, atomic file replacement, 32 MiB total override quota, no arbitrary URLs, EXIF stripping through re-encoding, and no decode on the main thread. Invalid files leave the previous artwork intact. Runtime edits never modify `restore.sh` or packaged hidden/task defaults.
+Upload one binary body (not base64), ≤2 MiB, decoded size ≤8 megapixels. Validate magic bytes/type, never filenames supplied by a client; sample down before decode, cap tile at current output size and backdrops at 1280×480 and tiles at 640×360. Single upload worker, atomic file replacement, 32 MiB total override quota, no arbitrary URLs, EXIF stripping through re-encoding, and no decode on the main thread. Invalid files leave the previous artwork intact. Runtime edits never modify `restore.sh` or packaged hidden/task defaults.
 
 Batch 3 implements optional TV-side TMDB lookup using the owner's external key file and platform HTTPS. A worker resolves India provider IDs, ranks recent movies and series, and publishes validated files into the private cache. The status API exposes only a configured boolean. Physical OS TLS, cache behavior and focus timing still require device verification.
 

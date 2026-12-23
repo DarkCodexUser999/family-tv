@@ -11,8 +11,8 @@ android {
         applicationId 'app.firetvremote.launcher'
         minSdk 22
         targetSdk 36
-        versionCode 9
-        versionName '0.9-rc.1'
+        versionCode 10
+        versionName '0.10-rc.1'
     }
 
     compileOptions {

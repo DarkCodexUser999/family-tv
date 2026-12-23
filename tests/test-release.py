@@ -11,7 +11,7 @@ class ReleaseTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.manifest = {'schemaVersion': 1, 'tag': 'v0.3.0-rc.1', 'sourceCommit': 'a'*40, 'unverified': True, 'artifacts': []}
+        self.manifest = {'schemaVersion': 1, 'tag': 'v'+release.expected()['phone']['versionName'], 'sourceCommit': 'a'*40, 'unverified': True, 'artifacts': []}
         for component, values in release.expected().items():
             name = f'family-tv-{component}-{values["versionName"]}.apk'; data = component.encode(); (self.root/name).write_bytes(data)
             self.manifest['artifacts'].append(dict(values, component=component, name=name, certificateSha256='b'*64, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data)))

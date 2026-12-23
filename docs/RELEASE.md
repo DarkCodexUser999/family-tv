@@ -1,9 +1,18 @@
-# Family TV Remote — v0.3.0-rc.1 (UNVERIFIED prerelease)
+# Family TV Remote — v0.4.0-rc.1 (UNVERIFIED prerelease)
 
 This is a development prerelease, not stable v1.0 or device-certified software.
 The release tag covers the monorepo; component versions are intentionally distinct:
-TV launcher `0.9-rc.1` / code 9, Flutter phone `0.3.0-rc.1` / code 5.
+TV launcher `0.10-rc.1` / code 10, Flutter phone `0.4.0-rc.1` / code 6.
 The legacy `/remote` APK is incompatible with this protocol and is not distributed.
+
+## New since 0.3.0-rc.1
+
+The home screen draws from its saved layout before reading the app list; apps can be
+moved or hidden with the TV remote; optional "Open after restart"; TV and phone tile
+caches no longer delete each other; the top picture loads after the selection rests.
+Pairing compares a short security code, the server keeps a stable port, the phone
+looks for a moved TV, and the reply timeout is 1.5 s. **None of this has been run on a
+Fire TV.** A phone paired with 0.3.0-rc.1 may need to be paired again once.
 
 ## Included
 

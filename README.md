@@ -4,7 +4,7 @@
 
 A lightweight, family-oriented Fire TV launcher and Flutter companion remote, designed around an older Fire TV Stick and a small living-room television.
 
-**Status: [v0.3.0-rc.1 unverified prerelease](https://github.com/DarkCodexUser999/family-tv/releases/tag/v0.3.0-rc.1).** The launcher is usable as a normal app. It is not a proven Amazon Home replacement, and the companion remote is not a system-wide remote. See [known limitations and test results](docs/TESTING.md) before installing.
+**Status: [v0.4.0-rc.1 unverified prerelease](https://github.com/DarkCodexUser999/family-tv/releases/tag/v0.4.0-rc.1).** The launcher is usable as a normal app. It is not a proven Amazon Home replacement, and the companion remote is not a system-wide remote. See [known limitations and test results](docs/TESTING.md) before installing.
 
 ## At a glance
 
@@ -17,21 +17,17 @@ A lightweight, family-oriented Fire TV launcher and Flutter companion remote, de
 | Connectivity | Default-off HTTPS pairing/discovery; Pinned WSS controls plus cached app browsing/launches inside Family TV |
 | Build | JDK 17, Android SDK 36, Build Tools 35.0.0; direct shell build |
 
-[Next seven work sessions: Days 16–22](docs/REMAINING_7_DAY_PLAN.md)
+## What is new in 0.4.0-rc.1
 
-## Current development — companion prerelease
+- The home screen draws from its last saved layout first, then checks installed apps.
+- Arrange apps with the TV remote: hold OK or press Menu on a tile to move or hide it.
+- "Hidden apps" and an optional "Open after restart" in Family TV settings.
+- Pairing compares a short security code instead of typing 64 characters.
+- The TV uses a stable port, and the phone looks for a TV whose address changed.
 
-The companion now includes pairing, foreground navigation, installed-app launches,
-rows/hidden-app editing, artwork uploads, phone-owned TMDB setup and connection/job
-status. Android builds and iOS simulator compilation pass CI; physical behavior
-and resource gates remain open. Use the [current setup guide](docs/SETUP.md) and
-[release/acceptance notes](docs/RELEASE.md). This is not a stable v1.0 release.
-
-## Week 1 Android alpha
-
-The phone can pair, navigate foreground Family TV, search installed non-hidden apps and request launches through the existing TV routes. The app grid shows cached icons, launch feedback and the physical-remote handoff. Backgrounding closes requests; Refresh reconnects the grid without replaying a launch.
-
-**`0.1.0-alpha.1` is a host-validated candidate, not a device-certified release.** See [Android setup, checks and remaining gates](docs/WEEK_1_ALPHA.md). That alpha predates row editing. Current source extends that historical alpha with rows, visibility, uploads and phone-side TMDB setup. No accounts or app data are changed.
+None of this has been run on a Fire TV yet. No speed gain has been measured.
+See the [current plan](docs/CLAUDE_PLAN.md), [setup guide](docs/SETUP.md) and
+[release notes](docs/RELEASE.md).
 
 ## Screenshots
 
@@ -69,14 +65,6 @@ phone/TV recording. See [reproduction and acceptance limits](docs/RELEASE.md).
 - Volume/mute buttons are disabled. TV power and IR volume control are not implemented.
 - No bundled streaming apps, subscription access, account bypass, content scraping or app-data migration.
 - No proven frame-time or speed advantage over Amazon Home.
-
-## Experimental remote transport
-
-The default-off server uses authenticated HTTPS/WSS and controls Family TV only.
-The current [setup guide](docs/SETUP.md), [release notes](docs/RELEASE.md) and
-[CI evidence](https://github.com/DarkCodexUser999/family-tv/actions/runs/46431313305)
-cover the candidate. The legacy native companion remains incompatible. Physical
-Fire OS/iPhone acceptance and measured resource/latency gates remain open.
 
 ## Start here
 
@@ -116,10 +104,6 @@ The project intentionally keeps SDKs, signing keys, APKs, device logs and local 
 The project brief used FireFrame, dumbtv, firedtvlauncher, FTVLaunchX, tvOS-Launcher, AerioTV-Android and Debrify as launcher/design research references. See [reference notes](docs/REFERENCES.md). These are independent projects; this repository does not claim affiliation with Apple, Amazon or streaming providers. App logos/banners are loaded from installed packages at runtime and belong to their respective owners.
 
 **License:** no redistribution license has been selected for this repository yet. Public source visibility is not an open-source license. Do not assume referenced projects share one license or that their code can be copied here without review.
-
-## Phone app candidate
-
-Day 5 adds a remote pad to the Flutter pairing source under mobile/. Exact TLS certificate pinning and saved credentials authenticate the connection; D-pad/OK/Home/Back/Options work only while Family TV is open. No other-app input, TV volume or power. See [mobile setup](mobile/README.md), [local evidence](docs/DAY_5_REVIEW.md), and [dependencies](docs/MOBILE_DEPENDENCIES.md). Source is published; physical phone/TV, memory/latency and iOS build acceptance remain pending.
 
 ## Movie and series artwork
 

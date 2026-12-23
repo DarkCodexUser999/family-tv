@@ -48,7 +48,7 @@ The historical [phase-2 audit](../phase-2-launch-audit.md) covers an earlier bui
 - Generic installed-video classification is incomplete beyond configured packages and ZEE5/discovery label matching.
 - Repeat-aware animation skipping is implemented locally; device verification and focused-animation-only hardware layer control remain pending.
 - The phone remote is not a system-wide controller; volume/power support is absent.
-- Build identifiers remain launcher 0.8 and remote 0.2 across several development iterations; they are not published release milestones.
+- Nothing built after November 10, 2026 has been observed on the TV.
 
 Raw device logs, serials, local addresses, signing material and personal screenshots are intentionally excluded from this public repository.
 
