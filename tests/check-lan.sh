@@ -6,6 +6,8 @@ build="$root/launcher/build/lan-check"
 lib="$root/launcher/libs/nanohttpd-2.3.1.jar"
 mkdir -p "$build/classes"
 (cd "$root/launcher/libs" && shasum -a 256 -c nanohttpd-2.3.1.jar.sha256)
+# Always fresh: a reused test certificate expires and fails the Dart interop check.
+rm -f "$build/test.p12"
 if [ ! -s "$build/test.p12" ]; then
     "$JAVA_HOME/bin/keytool" -genkeypair -alias test -keyalg RSA -keysize 2048 -storetype PKCS12 \
         -keystore "$build/test.p12" -storepass test-only -keypass test-only \

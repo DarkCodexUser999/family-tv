@@ -80,8 +80,9 @@ final class TmdbShelf {
             }
             publish(changed);
             long now = System.currentTimeMillis(), last = prefs.getLong("attempt", 0);
-            if (last > 0 && now >= last && now-last < DAY) return;
-            if (!prefs.edit().putLong("attempt",now).commit()) return;
+            long wait = prefs.getBoolean("failed", false) ? TimeUnit.HOURS.toMillis(1) : DAY;
+            if (last > 0 && now >= last && now-last < wait) return;
+            if (!prefs.edit().putLong("attempt",now).putBoolean("failed",true).commit()) return;
             if (!directory.isDirectory() && !directory.mkdirs()) return;
             String today = date(now), since = date(now-90*DAY);
             Map<String,List<Candidate>> picks = new LinkedHashMap<>();
@@ -117,9 +118,9 @@ final class TmdbShelf {
                         if (names.size()==5) break;
                     }
                 }
-                editor.putString(name, android.text.TextUtils.join(",",names));
+                if (!names.isEmpty()) editor.putString(name, android.text.TextUtils.join(",",names));
             }
-            if (!closed && editor.commit()) publish(changed);
+            if (!closed && editor.putBoolean("failed",false).commit()) publish(changed);
         } catch (Exception unavailable) {
             // Never log provider exceptions: a legacy API-key URL can occur in their message.
         }
