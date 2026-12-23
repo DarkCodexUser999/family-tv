@@ -1,5 +1,6 @@
 """Executable protocol contract checks, not a runtime server implementation."""
 import json
+import sys
 from pathlib import Path
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
@@ -51,3 +52,51 @@ for filename in ('state.json','ack.json'):
     if actual.exists():
         validators['event'].validate(json.loads(actual.read_text()))
 print('PASS: available actual WSS state/ACK output matches the event schema')
+
+# This is mandatory: no green schema gate based only on hand-written fixtures or
+# a stale export from a prior transport build. Run check-contract.sh first.
+sys.path.insert(0, str(protocol))
+from contract_support import producer_digest
+exports = ROOT/'launcher/build/contract-check/responses'
+assert (exports/'manifest.json').is_file(), 'Missing real HTTP exports: run sh tests/check-contract.sh after check-lan.sh'
+assert (exports/'producer.sha256').read_text().strip() == producer_digest(ROOT), 'HTTP exports are stale: rerun tests/check-contract.sh'
+actual_cases = json.loads((exports/'manifest.json').read_text())
+assert len(actual_cases) >= 30
+assert len({case['file'] for case in actual_cases}) == len(actual_cases)
+covered = set()
+for case in actual_cases:
+    operation = spec['paths'][case['route']][case['method']]
+    response = operation['responses'].get(case['status'], operation['responses'].get('default'))
+    reference = response['content']['application/json']['schema']['$ref']
+    assert reference.startswith('./events.schema.json#/$defs/')
+    response_schema = reference.rsplit('/', 1)[1]
+    output = exports/case['file']
+    assert output.parent == exports and output.suffix == '.json' and output.stat().st_size <= 16384
+    value = json.loads(output.read_text())
+    validators[response_schema].validate(value)
+    if response_schema == 'Rows':
+        packages = [p for row in value['rows'] for p in row['packages']]
+        assert len(packages) == len(set(packages))
+    assert not any(key in value for key in ('token','key','owner','authorization'))
+    covered.add((case['route'], case['method'], case['status']))
+required = {
+ ('/v1/rows','get','200'),('/v1/rows','put','200'),('/v1/rows','put','409'),
+ ('/v1/hidden','get','200'),('/v1/hidden','put','200'),('/v1/hidden','put','409'),
+ ('/v1/hidden/apps','get','200'),('/v1/status','get','200'),('/v1/status','get','401'),
+ ('/v1/artwork/{package}/{kind}','put','200'),('/v1/artwork/{package}/{kind}','put','400'),
+ ('/v1/artwork/{package}/{kind}','delete','200'),
+ ('/v1/artwork/{package}/{kind}/commit','post','200'),('/v1/artwork/{package}/{kind}/commit','post','400'),
+ ('/v1/artwork/{package}/{kind}/cancel','post','200'),
+ ('/v1/provider/enable','post','200'),('/v1/provider/enable','post','401'),
+ ('/v1/provider/disable','post','200'),('/v1/provider/refresh','get','200'),
+ ('/v1/provider/refresh/{package}','post','200'),('/v1/provider/refresh/{package}','post','409'),
+ ('/v1/provider/refresh/{package}/{transition}','post','200'),('/v1/provider/refresh/{package}/{transition}','post','409'),
+}
+assert required <= covered, 'Missing required real HTTP response coverage'
+assert '/v1/actions' not in spec['paths'], 'There is no HTTP actions endpoint'
+assert '101' in spec['paths']['/v1/events']['get']['responses']
+for route in ('/v1/provider/enable','/v1/provider/disable','/v1/provider/refresh/{package}', '/v1/provider/refresh/{package}/{transition}'):
+    assert 'requestBody' not in spec['paths'][route]['post'], 'Provider secrets/bodies must never be accepted'
+assert 'requestBody' not in spec['paths']['/v1/provider/refresh']['get']
+assert spec['paths']['/v1/artwork/{package}/{kind}']['put']['x-max-body-bytes'] == 2097152
+print(f'PASS: {len(actual_cases)} fresh real TLS HTTP responses validate against implemented route schemas')

@@ -13,7 +13,7 @@ class ReleaseTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.manifest = {'schemaVersion': 1, 'tag': 'v0.3.0-rc.1', 'sourceCommit': 'a'*40, 'unverified': True, 'artifacts': []}
         for component, values in release.expected().items():
-            name = f'family-tv-{component}-test.apk'; data = component.encode(); (self.root/name).write_bytes(data)
+            name = f'family-tv-{component}-{values["versionName"]}.apk'; data = component.encode(); (self.root/name).write_bytes(data)
             self.manifest['artifacts'].append(dict(values, component=component, name=name, certificateSha256='b'*64, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data)))
         self.sums()
     def sums(self):
@@ -39,6 +39,26 @@ class ReleaseTest(unittest.TestCase):
     def test_duplicate(self):
         value=copy.deepcopy(self.manifest);value['artifacts'][1]=value['artifacts'][0]
         with self.assertRaises(ValueError): self.check(value)
+    def test_strict_manifest_types_and_matching_tag(self):
+        for change in [dict(schemaVersion=True), dict(tag='v9.9.9-rc.1'), dict(tag=None), dict(sourceCommit=123)]:
+            with self.subTest(change=change), self.assertRaises(ValueError): self.check(dict(self.manifest, **change))
+    def test_filename_component_cannot_be_swapped(self):
+        value=copy.deepcopy(self.manifest); value['artifacts'][0]['name']=value['artifacts'][0]['name'].replace('launcher', 'phone')
+        with self.assertRaises(ValueError): self.check(value)
+    def test_trusted_certificate_continuity(self):
+        self.assertEqual(len(release.verify(self.manifest, self.root, 'unused', self.inspect, {'launcher':'b'*64, 'phone':'b'*64})), 2)
+        for pins in [{'launcher':'b'*64}, {'launcher':'c'*64,'phone':'b'*64}]:
+            with self.subTest(pins=pins), self.assertRaises(ValueError): release.verify(self.manifest, self.root, 'unused', self.inspect, pins)
+    def test_duplicate_json_and_linked_metadata(self):
+        path=self.root/'release-manifest.json'; path.write_text('{"schemaVersion":1,"schemaVersion":1}')
+        with self.assertRaises(ValueError): release.load_json(path)
+        path.unlink(); path.symlink_to(self.root/'SHA256SUMS')
+        with self.assertRaises(ValueError): release.load_json(path)
+    def test_linked_checksum_file_and_unexpected_inspector_fields(self):
+        checksums=self.root/'SHA256SUMS'; real=self.root/'checksums'; checksums.rename(real); checksums.symlink_to(real)
+        with self.assertRaises(ValueError): self.check()
+        checksums.unlink(); real.rename(checksums)
+        with self.assertRaises(ValueError): self.check(inspector=lambda *args: self.inspect(*args) | {'unexpected':'field'})
     def test_changed_signature_and_checksum_list(self):
         def bad(*args): return self.inspect(*args) | {'certificateSha256':'c'*64}
         with self.assertRaises(ValueError): self.check(inspector=bad)

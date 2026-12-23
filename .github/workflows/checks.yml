@@ -51,6 +51,7 @@ jobs:
         run: sh tests/check-all.sh
       - name: Validate remote protocol
         run: |
+          sh tests/check-contract.sh
           python3 -m venv "$RUNNER_TEMP/protocol-venv"
           "$RUNNER_TEMP/protocol-venv/bin/pip" install -r protocol/requirements-dev.txt
           "$RUNNER_TEMP/protocol-venv/bin/python" tests/check-protocol.py
