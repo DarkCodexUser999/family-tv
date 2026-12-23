@@ -12,15 +12,15 @@ sh scripts/check-mobile.sh
 sh scripts/build-mobile.sh
 ```
 
-The wrapper keeps Pub, Gradle, Android user state and NDK on ExSSD where configured. macOS settings/temporary files may still use internal storage. On this Mac mount tools/flutter-tools.sparseimage first (FamilyTVTools). The Android build uses an APFS temporary source snapshot without AppleDouble metadata, then copies app-debug.apk to mobile/build/app/outputs/flutter-apk/. It removes only its own generated workspace. The repository stays on ExSSD; never reformat the SSD. The local SDK view links existing SDK components to the NDK on APFS. See docs/DAY_4_REVIEW.md for setup/limitations.
+The wrapper keeps Pub, Gradle, Android user state and NDK on ExSSD where configured. macOS settings/temporary files may still use internal storage. On this Mac mount tools/flutter-tools.sparseimage first (FamilyTVTools). The Android build uses an APFS temporary source snapshot without AppleDouble metadata, then copies app-release.apk to mobile/build/app/outputs/flutter-apk/ (`sh scripts/build-mobile.sh debug` builds a debug copy). It removes only its own generated workspace. The repository stays on ExSSD; never reformat the SSD. The local SDK view links existing SDK components to the NDK on APFS. See docs/DAY_4_REVIEW.md for setup/limitations.
 
 Do not run bare flutter test against an ExFAT directory: ._test.dart metadata is not source. check-mobile.sh passes the real test paths explicitly. The TLS suite creates an ephemeral, test-only certificate under ignored build/. Preview tests use the SDK font and render implemented widgets, not an emulator or a physical phone.
 
 ## Pairing flow
 
 1. Put the phone and stick on the same home Wi-Fi. Enable Remote access in Family TV settings.
-2. Find my TV, or manually enter the TV's private IPv4 address and ephemeral port. Discovery is a hint, not authentication.
-3. Copy the full SHA-256 fingerprint from TV connection details into the phone. Open Pair a phone on the TV, then confirm the connection in the phone app.
+2. Find my TV, or manually enter the TV's private IPv4 address and port (usually 48322). Discovery is a hint, not authentication.
+3. Tap Confirm TV and continue, and compare the security code with Remote connection details on the TV. Confirm only if every character matches (or type the full fingerprint instead). Then open Pair a phone on the TV.
 4. Enter the six-digit TV PIN and a phone name. No automatic POST retry; repeated presses are blocked during the request.
 5. After successful pairing, credentials are encrypted/Keychain-stored on the phone. A restored saved pairing is labelled unverified; no false reachability/token-validity claim.
 

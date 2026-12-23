@@ -25,7 +25,7 @@ A lightweight, family-oriented Fire TV launcher and Flutter companion remote, de
 - Pairing compares a short security code instead of typing 64 characters.
 - The TV uses a stable port, and the phone looks for a TV whose address changed.
 
-None of this has been run on a Fire TV yet. No speed gain has been measured.
+Checked on an Android 5.1 emulator, not yet on a Fire TV. No speed gain has been measured.
 See the [current plan](docs/CLAUDE_PLAN.md), [setup guide](docs/SETUP.md) and
 [release notes](docs/RELEASE.md).
 

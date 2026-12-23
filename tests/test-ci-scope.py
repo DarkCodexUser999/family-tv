@@ -65,7 +65,7 @@ class ScopeTest(unittest.TestCase):
         workflow=(ROOT/'.github/workflows/checks.yml').read_text()
         self.assertEqual(workflow.count("if: needs.scope.outputs.builds == 'true'"),3)
         for gate in ['sh tests/check-all.sh','sh scripts/check-mobile.sh','sh scripts/check-remote-interop.sh',
-                     'sh scripts/flutter.sh build apk --debug','build ios --simulator --debug --no-codesign',
+                     'sh scripts/flutter.sh build apk --release','build ios --simulator --debug --no-codesign',
                      'macos-15-intel','ab2912035e160d9cad6306df307576da6128ebdb']:
             self.assertIn(gate,workflow)
         for prohibited in ['path: ~/.gradle\n', 'path: ~/.android', 'path: ${{ github.workspace }}', 'continue-on-error: true']:

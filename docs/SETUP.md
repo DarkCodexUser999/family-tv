@@ -97,7 +97,7 @@ Choose **Pair a phone** on TV. During the two-minute window, GET `/v1/info` incl
 
 The example contains placeholders, not working credentials. Pairing returns a deviceId and one-time plaintext token; phone software must keep it in secure storage. Protected requests use `Authorization: Bearer <token>` over pinned TLS. Tokens must never enter URLs, Git, screenshots or logs. The TV stores only hashes. Five failed guesses close the window; reopening does not reset address throttling. At most eight phones can be paired. Use **Revoke all phone access** and confirm to remove tokens; re-pair the phones you want to keep. No per-phone management UI exists yet.
 
-Discovery uses `_familytv._tcp.` and the actual ephemeral HTTPS port, with no advertised secrets. If unavailable, manually enter the address shown on TV. Switching access OFF stops the service/listener and requests discovery removal. Physical Fire OS discovery/TLS/shutdown acceptance is pending.
+Discovery uses `_familytv._tcp.` and the HTTPS port (48322, or a free one if that is taken), with no advertised secrets. If unavailable, manually enter the address shown on TV. Switching access OFF stops the service/listener and requests discovery removal. Physical Fire OS discovery/TLS/shutdown acceptance is pending.
 
 The Flutter remote uses authenticated HTTPS/WSS for foreground navigation. The legacy native phone APK remains buildable. Family TV settings can erase its saved pairings with **Forget legacy phones**. See the [companion implementation review](DAY_5_REVIEW.md) for tests and physical-device acceptance.
 
@@ -169,7 +169,7 @@ and has simulator compilation evidence, not physical iPhone acceptance.
 2. Verify candidate APK signatures and compare their certificate digests with
    previously installed-build APKs. Use the same private development keys to
    preserve update compatibility. Release/CI keys are not interchangeable.
-3. Install the TV APK as shown above; copy `mobile/build/app/outputs/flutter-apk/app-debug.apk`
+3. Install the TV APK as shown above; copy `mobile/build/app/outputs/flutter-apk/app-release.apk`
    to your own phone and approve installation from that source. Alternatively,
    select the phone's own ADB serial and run `adb -s PHONE_SERIAL install -r PATH_TO_PHONE_APK`.
    Never use the TV serial for the phone APK.
@@ -183,8 +183,9 @@ and has simulator compilation evidence, not physical iPhone acceptance.
 2. Open Family TV → Menu/Options → enable Remote access (default OFF). Show
    Remote connection details and Pair a phone. Keep the physical remote nearby.
 3. In the phone app discover Family TV, or enter the private address and port
-   currently shown on TV. Compare the full certificate fingerprint shown on both
-   screens before confirming. Discovery alone is not identity verification.
+   shown on TV (the port is 48322 unless another app holds it). Compare the
+   16-character security code on both screens before confirming. Discovery alone
+   is not identity verification.
 4. Enter the fresh TV PIN. The phone saves its bearer token in device secure
    storage; each family phone pairs separately. Never photograph or publish PINs,
    tokens, private keys or TMDB credentials.

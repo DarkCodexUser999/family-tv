@@ -35,13 +35,13 @@ The D8 and apksigner SDK wrappers declare Bash as their interpreter. The build s
 
 ## Phone companion and interoperability
 
-The separate Ubuntu mobile job checks out the Flutter revision recorded in `mobile/.metadata`, resolves the committed dependency lock, runs the analyzer and Flutter tests, and builds an Android debug APK. Its interoperability test starts the real Java HTTPS/WSS transport, connects the Dart client with a pinned certificate, and exercises command delivery/foreground gating, app pages/icons, launch acknowledgements, duplicate suppression and revoked access. A runner without a private IPv4 address fails this job. Locally, setting `FAMILYTV_REQUIRE_INTEROP=1` requires the same coverage.
+The separate Ubuntu mobile job checks out the Flutter revision recorded in `mobile/.metadata`, resolves the committed dependency lock, runs the analyzer and Flutter tests, and builds an Android release APK (signed with a throwaway CI key). Its interoperability test starts the real Java HTTPS/WSS transport, connects the Dart client with a pinned certificate, and exercises command delivery/foreground gating, app pages/icons, launch acknowledgements, duplicate suppression and revoked access. A runner without a private IPv4 address fails this job. Locally, setting `FAMILYTV_REQUIRE_INTEROP=1` requires the same coverage.
 
 ```sh
 sh scripts/flutter.sh pub get --enforce-lockfile
 sh scripts/check-mobile.sh
 FAMILYTV_REQUIRE_INTEROP=1 sh scripts/check-remote-interop.sh
-sh scripts/flutter.sh build apk --debug
+sh scripts/flutter.sh build apk --release
 ```
 
 The native job runs the mocked ADB restore fixtures in `tests/check-all.sh`. After building both native APKs, it runs `python3 tests/check-build-parity.py --apks` to inspect their packaged metadata, compiled class versions and launcher contents. GitHub run results and physical-device results are tracked separately.

@@ -140,8 +140,8 @@ jobs:
             ${{ env.GRADLE_USER_HOME }}/caches/modules-2/files-2.1
             ${{ env.GRADLE_USER_HOME }}/wrapper/dists
           key: familytv-v1-${{ runner.os }}-${{ runner.arch }}-gradle-jdk17-${{ hashFiles('mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/android/settings.gradle.kts', 'mobile/android/app/build.gradle.kts', 'mobile/pubspec.lock') }}
-      - name: Build the phone debug APK
-        run: sh scripts/flutter.sh build apk --debug
+      - name: Build the phone release APK
+        run: sh scripts/flutter.sh build apk --release
       - name: Verify the dependency lock
         run: git diff --exit-code -- mobile/pubspec.lock
 

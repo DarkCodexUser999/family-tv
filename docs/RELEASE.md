@@ -11,8 +11,13 @@ The home screen draws from its saved layout before reading the app list; apps ca
 moved or hidden with the TV remote; optional "Open after restart"; TV and phone tile
 caches no longer delete each other; the top picture loads after the selection rests.
 Pairing compares a short security code, the server keeps a stable port, the phone
-looks for a moved TV, and the reply timeout is 1.5 s. **None of this has been run on a
-Fire TV.** A phone paired with 0.3.0-rc.1 may need to be paired again once.
+looks for a moved TV, and the reply timeout is 1.5 s. The phone APK is now a release
+build rather than a debug build, so it is much smaller and starts faster.
+
+**None of this has been run on a Fire TV or a physical phone.** The launcher was checked
+on an Android 5.1 emulator; the phone app's network code paired with it through a test
+build that skips the Wi-Fi check. A phone paired with 0.3.0-rc.1 may need to be paired
+again once.
 
 ## Included
 

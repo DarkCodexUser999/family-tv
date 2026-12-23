@@ -96,11 +96,11 @@ controls the stick well, so the phone link is lowest priority.
 | Phase | Content | State |
 |---|---|---|
 | 1. Safety | Codex's work committed on `claude/finish`; signing key backed up outside the repository | Done |
-| 2. Speed | Home drawn from the saved layout before the app list is read; tile cache no longer deletes itself (P4); top picture loads after the selection rests; fewer full-screen paint layers | Code done, **not seen on any screen** |
-| 3. Daily use | Hold OK or press Menu on an app to move or hide it (P6); "Hidden apps"; optional "Open after restart" | Code done, **not seen on any screen** |
-| 4. Visual check | Run on an Android 5.1 emulator | In progress |
-| 5. Phone link | Stable port and finding a moved TV (P1), short security code (P3), longer reply wait (P7) | Done in code. P2 covered by "Open after restart"; P8 (slow icons) open |
-| 6. Cleanup and release | Picture retry (P9), certificate renewal (P10), workflow and docs fixes, 0.4.0-rc.1 | Old `remote/` app is still in the tree |
+| 2. Speed | Home drawn from the saved layout before the app list is read; tile cache no longer deletes itself (P4); top picture loads after the selection rests; fewer full-screen paint layers | Done; seen on an emulator. **Speed not measured on the stick** |
+| 3. Daily use | Hold OK or press Menu on an app to move or hide it (P6); "Hidden apps"; optional "Open after restart" | Done; move, hide, unhide and restart checked on an emulator |
+| 4. Visual check | Run on an Android 5.1 emulator | Done; fixed a settings icon that showed as an empty box |
+| 5. Phone link | Stable port and finding a moved TV (P1), short security code (P3), longer reply wait (P7) | Done; the phone app code paired with and drove an emulator test build. P2 covered by "Open after restart"; P8 (slow icons) open |
+| 6. Cleanup and release | Picture retry (P9), certificate renewal (P10), workflow and docs fixes, 0.4.0-rc.1 (phone built in release mode) | Released as a prerelease. Old `remote/` app is still in the tree |
 
 Rules: keep API 22 and 1 GB RAM; do not disable Amazon Home or system apps; do not uninstall or
 clear data; do not change or publish the signing key or any tokens.

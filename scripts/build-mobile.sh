@@ -1,6 +1,9 @@
 #!/bin/sh
 # Build from real sources on APFS: Android tools treat ExFAT AppleDouble files as resources.
 set -eu
+# A release build is compiled ahead of time: far smaller and quicker to start than debug.
+mode=${1:-release}
+case $mode in release|debug) ;; *) printf 'Usage: %s [release|debug]\n' "$0" >&2; exit 2 ;; esac
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 workspace_root=${FAMILYTV_BUILD_ROOT:-/Volumes/FamilyTVTools}
 if [ ! -d "$workspace_root" ]; then
@@ -26,8 +29,8 @@ for name in ['pubspec.yaml','pubspec.lock','.metadata','analysis_options.yaml']:
     shutil.copyfile(source/name,dest/name)
 PY
 FAMILYTV_MOBILE_DIR="$workdir" sh "$root/scripts/flutter.sh" pub get --offline
-FAMILYTV_MOBILE_DIR="$workdir" sh "$root/scripts/flutter.sh" build apk --debug
+FAMILYTV_MOBILE_DIR="$workdir" sh "$root/scripts/flutter.sh" build apk "--$mode"
 output="$root/mobile/build/app/outputs/flutter-apk"
 mkdir -p "$output"
-cp "$workdir/build/app/outputs/flutter-apk/app-debug.apk" "$output/app-debug.apk"
-printf 'APK copied to %s/app-debug.apk\n' "$output"
+cp "$workdir/build/app/outputs/flutter-apk/app-$mode.apk" "$output/app-$mode.apk"
+printf 'APK copied to %s/app-%s.apk\n' "$output" "$mode"
