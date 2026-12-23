@@ -178,7 +178,7 @@ class RemoteController extends ChangeNotifier {
     try {
       final generation = _generation;
       _ackTimer = Timer(
-        const Duration(milliseconds: 450),
+        const Duration(milliseconds: 1500),
         () => _lost(
           generation,
           const AppFailure(

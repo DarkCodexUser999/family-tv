@@ -123,7 +123,7 @@ void main() {
       final s = link.sessions.single;
       s.state();
       c.send('OK');
-      await tester.pump(const Duration(milliseconds: 451));
+      await tester.pump(const Duration(milliseconds: 1501));
       expect(c.pending, isNull);
       expect(s.closed, true);
       expect(c.error?.code, 'uncertain');

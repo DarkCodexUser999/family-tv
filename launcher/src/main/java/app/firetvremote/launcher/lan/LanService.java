@@ -29,6 +29,7 @@ public final class LanService extends Service {
     private PairingStore phones;
     private PairingWindow pairing;
     private String address;
+    private String code;
     private static final LanControl control = new LanControl();
     private static Revocations revocations;
     private final Runnable networkReconcile = this::reconcile;
@@ -98,19 +99,40 @@ public final class LanService extends Service {
                 pairing = new PairingWindow(phones, android.os.SystemClock::elapsedRealtime,
                         new java.security.SecureRandom());
             }
-            Transport nextServer = new Transport(next, identity.sockets, id, phones, pairing, LauncherBridge.SHARED);
-            nextServer.open();
-            server = nextServer;
+            code = securityCode(identity.fingerprint);
+            server = open(next, identity, id);
             address = next.getHostAddress();
             discovery=new Discovery(this,server.getListeningPort(),id);
             if (destroyed || !enabled(this)) { closeServer(); return; }
             publish("Address: https://" + address + ":" + server.getListeningPort()
-                    + "/v1/info\n\nCertificate SHA-256:\n" + identity.fingerprint
+                    + "/v1/info\n\nSecurity code (compare on your phone):\n" + code
+                    + "\n\nCertificate SHA-256:\n" + identity.fingerprint
                     + "\n\nPair a phone using Family TV settings. Paired phones can navigate Family TV while it is open. Discovery failure: use this manual address.");
         } catch (Exception error) {
             closeServer();
             publish("Secure remote access could not start. Switch OFF and retry.");
             Log.w("FamilyTVLan", "Secure transport unavailable", error);
+        }
+    }
+
+    /** The port a paired phone saved; another app holding it must not disable remote access. */
+    static final int PORT = 48322;
+
+    /** First 64 bits of the certificate fingerprint: far too long to forge by trial. */
+    static String securityCode(String fingerprint) {
+        return fingerprint.substring(0, 16).toUpperCase(java.util.Locale.ROOT).replaceAll("(.{4})(?!$)", "$1 ");
+    }
+
+    private Transport open(InetAddress address, TlsIdentity identity, String id) throws java.io.IOException {
+        try {
+            Transport stable = new Transport(address, identity.sockets, id, phones, pairing, LauncherBridge.SHARED, PORT);
+            stable.open();
+            return stable;
+        } catch (java.io.IOException taken) {
+            Log.w("FamilyTVLan", "Usual port unavailable", taken);
+            Transport any = new Transport(address, identity.sockets, id, phones, pairing, LauncherBridge.SHARED);
+            any.open();
+            return any;
         }
     }
 
@@ -203,7 +225,7 @@ public final class LanService extends Service {
         try {
             String pin = pairing.open();
             String message = "PIN: " + pin + "\nValid for 2 minutes, one phone only.\n"
-                    + "Confirm the certificate fingerprint in connection details.\nPairing session: " + pairing.sessionId();
+                    + "Your phone must show this security code:\n" + code;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 Notice target = notice;
                 if (owner == this && !destroyed && enabled(app) && target != null) target.show(message);

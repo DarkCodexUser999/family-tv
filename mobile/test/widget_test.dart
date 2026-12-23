@@ -47,6 +47,8 @@ class FakeApi implements TvApi {
     'pairingSessionId': '11111111111111111111111111111111',
   });
   @override
+  Future<String> certificateOf(TvEndpoint e) async => hash;
+  @override
   Future<PairCredential> pair(
     TvEndpoint e,
     String h,
@@ -79,7 +81,55 @@ class FakeDiscovery implements TvDiscovery {
   }
 }
 
+class MovedApi extends FakeApi {
+  MovedApi(this.address, {this.installationId = 'example-tv'});
+  final String address, installationId;
+  @override
+  Future<TvInfo> info(TvEndpoint e, String h) async {
+    if (e.address != address) throw const AppFailure('network', 'Unreachable');
+    return TvInfo.fromJson({
+      'apiVersion': 1,
+      'installationId': installationId,
+      'pairingOpen': false,
+    });
+  }
+}
+
+class MovedDiscovery extends FakeDiscovery {
+  @override
+  Future<void> scan(void Function(List<TvCandidate>) update) async =>
+      update([TvCandidate('Family TV', TvEndpoint.parse('192.168.1.30:48322'))]);
+}
+
 void main() {
+  test('security code matches the grouping shown on TV', () {
+    expect(securityCode('0123456789abcdef' * 4), '0123 4567 89AB CDEF');
+  });
+  test('a moved TV is found again and keeps the same pairing key', () async {
+    final store = FakeStore()..value = credential();
+    final c = PairingController(
+      api: MovedApi('192.168.1.30'),
+      store: store,
+      discovery: MovedDiscovery(),
+    );
+    addTearDown(c.dispose);
+    await c.initialise();
+    await c.locate();
+    expect(store.value!.endpoint.address, '192.168.1.30');
+    expect(store.value!.token, credential().token);
+  });
+  test('another TV at a new address never takes over the pairing', () async {
+    final store = FakeStore()..value = credential();
+    final c = PairingController(
+      api: MovedApi('192.168.1.30', installationId: 'other-tv'),
+      store: store,
+      discovery: MovedDiscovery(),
+    );
+    addTearDown(c.dispose);
+    await c.initialise();
+    await c.locate();
+    expect(store.value!.endpoint.address, '192.168.1.20');
+  });
   test('addresses accept private IPv4 only, no URLs with credentials, paths or queries', () {
     for (final value in [
       '192.168.1.20:48322',

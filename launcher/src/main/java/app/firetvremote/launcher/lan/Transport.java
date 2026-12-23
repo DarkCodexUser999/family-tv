@@ -33,7 +33,10 @@ public final class Transport extends NanoWSD {
         this(address, tls, installationId, false);
     }
     Transport(InetAddress address, SSLServerSocketFactory tls, String installationId, boolean testLoopback) {
-        super(address.getHostAddress(), 0);
+        this(address, tls, installationId, testLoopback, 0);
+    }
+    private Transport(InetAddress address, SSLServerSocketFactory tls, String installationId, boolean testLoopback, int port) {
+        super(address.getHostAddress(), port);
         if (!ServerLimits.privateV4(address) && !(testLoopback && address.isLoopbackAddress())) {
             throw new IllegalArgumentException("A private Wi-Fi IPv4 address is required");
         }
@@ -50,6 +53,10 @@ public final class Transport extends NanoWSD {
     void pairingForTest(PairingStore phones, PairingWindow pairing) { this.phones=phones; this.pairing=pairing; }
     public Transport(InetAddress address,SSLServerSocketFactory tls,String id,PairingStore phones,PairingWindow pairing,LauncherBridge bridge) {
         this(address,tls,id,phones,pairing); enableEvents(bridge);
+    }
+    /** port 0 lets the system choose; production asks for a stable port first. */
+    public Transport(InetAddress address,SSLServerSocketFactory tls,String id,PairingStore phones,PairingWindow pairing,LauncherBridge bridge,int port) {
+        this(address,tls,id,false,port); this.phones=phones; this.pairing=pairing; enableEvents(bridge);
     }
     void enableEvents(LauncherBridge bridge) {
         this.bridge=bridge;launches=new AppLaunch(bridge);runner.enableEvents();events=new EventHub(bridge,() -> System.nanoTime()/1000000L);

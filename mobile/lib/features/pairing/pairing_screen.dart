@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/apps_api.dart';
+import '../../core/api/models.dart';
 import 'pairing_controller.dart';
 import '../remote/remote_controller.dart';
 import '../remote/remote_screen.dart';
@@ -78,6 +79,51 @@ class _PairingScreenState extends State<PairingScreen>
       ),
     ),
   );
+  Future<void> _continue() async {
+    if (_fingerprint.text.trim().isNotEmpty) {
+      return c.checkTv(_address.text, _fingerprint.text);
+    }
+    final address = _address.text;
+    final certificate = await c.readCertificate(address);
+    if (certificate == null || !mounted) return;
+    final matches = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Does your TV show this code?'),
+        content: Text(
+          '${securityCode(certificate)}\n\nOn TV open Family TV settings, then Remote connection details. Continue only if every character matches.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('No'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Yes, it matches'),
+          ),
+        ],
+      ),
+    );
+    if (matches == true && mounted) await c.checkTv(address, certificate);
+  }
+
+  Future<void> _openRemote() async {
+    await c.locate();
+    final credential = c.credential;
+    if (credential == null || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RemoteScreen(
+          credential: credential,
+          appsFactory: widget.appsFactory,
+          controller: widget.remoteFactory!(),
+        ),
+      ),
+    );
+  }
+
   Future<void> _forget() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -114,7 +160,7 @@ class _PairingScreenState extends State<PairingScreen>
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Family TV Remote',
-              applicationVersion: '0.1.0',
+              applicationVersion: '0.4.0-rc.1',
               children: [
                 const Text(
                   'Pair over home Wi-Fi and navigate Family TV. Controls work only while Family TV is open; other apps, TV power and volume need the physical remote.',
@@ -203,18 +249,16 @@ class _PairingScreenState extends State<PairingScreen>
                     hint: '192.168.1.20:48322',
                   ),
                   const Text(
-                    'Open Remote connection details on the TV and copy its full SHA-256 fingerprint below. Discovery alone does not confirm the TV’s identity.',
+                    'Next you will compare a short security code with the one in Remote connection details on the TV. Discovery alone does not confirm the TV’s identity.',
                   ),
                   const SizedBox(height: 16),
-                  _field(_fingerprint, 'TV certificate fingerprint'),
+                  _field(_fingerprint, 'Full fingerprint (optional)'),
                   const Text(
                     'Then open Pair a phone on the TV. Its PIN lasts two minutes.',
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: c.busy
-                        ? null
-                        : () => c.checkTv(_address.text, _fingerprint.text),
+                    onPressed: c.busy ? null : _continue,
                     child: const Text('Confirm TV and continue'),
                   ),
                 ],
@@ -264,18 +308,7 @@ class _PairingScreenState extends State<PairingScreen>
                     Padding(
                       padding: const EdgeInsets.only(top: 20),
                       child: FilledButton(
-                        onPressed: c.busy
-                            ? null
-                            : () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => RemoteScreen(
-                                    credential: c.credential!,
-                                    appsFactory: widget.appsFactory,
-                                    controller: widget.remoteFactory!(),
-                                  ),
-                                ),
-                              ),
+                        onPressed: c.busy ? null : _openRemote,
                         child: const Text('Open remote'),
                       ),
                     ),

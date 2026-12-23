@@ -90,7 +90,7 @@ void main() {
       await link.release();
     },
   );
-  testWidgets('changed address requires explicit forget and fresh pairing', (
+  testWidgets('forgetting clears the key before pairing a different address', (
     tester,
   ) async {
     final store = fixtures.FakeStore()..value = fixtures.credential();

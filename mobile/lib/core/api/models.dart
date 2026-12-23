@@ -63,6 +63,12 @@ String fingerprint(String input) {
   return value;
 }
 
+/// The first 64 bits of the fingerprint, grouped as Family TV shows them.
+String securityCode(String certificate) => fingerprint(certificate)
+    .substring(0, 16)
+    .toUpperCase()
+    .replaceAllMapped(RegExp(r'.{4}(?!$)'), (group) => '${group[0]} ');
+
 class TvInfo {
   TvInfo.fromJson(Map<String, dynamic> json)
     : installationId = json['installationId'] as String? ?? '',

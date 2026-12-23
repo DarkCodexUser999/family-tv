@@ -8,6 +8,9 @@ import 'models.dart';
 
 abstract interface class TvApi {
   Future<TvInfo> info(TvEndpoint endpoint, String certificate);
+
+  /// Reads the certificate so a person can compare it; nothing is sent.
+  Future<String> certificateOf(TvEndpoint endpoint);
   Future<PairCredential> pair(
     TvEndpoint endpoint,
     String certificate,
@@ -103,6 +106,31 @@ class PinnedTvApi implements TvApi {
     } finally {
       client.close(force: true);
     }
+  }
+
+  @override
+  Future<String> certificateOf(TvEndpoint endpoint) async {
+    X509Certificate? seen;
+    try {
+      final socket = await SecureSocket.connect(
+        endpoint.address,
+        endpoint.port,
+        context: SecurityContext(withTrustedRoots: false),
+        timeout: const Duration(seconds: 4),
+        onBadCertificate: (certificate) {
+          seen = certificate;
+          return true;
+        },
+      );
+      socket.destroy();
+    } catch (error) {
+      throw networkFailure(error);
+    }
+    final certificate = seen;
+    if (certificate == null) {
+      throw const AppFailure('certificate', 'The TV sent no certificate.');
+    }
+    return sha256.convert(certificate.der).toString();
   }
 
   @override

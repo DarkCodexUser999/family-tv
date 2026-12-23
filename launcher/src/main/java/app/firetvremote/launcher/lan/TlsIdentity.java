@@ -19,11 +19,17 @@ final class TlsIdentity {
     final SSLServerSocketFactory sockets;
     final String fingerprint;
 
+    private static boolean expired(KeyStore store) throws java.security.KeyStoreException {
+        java.security.cert.X509Certificate certificate = (java.security.cert.X509Certificate)store.getCertificate(ALIAS);
+        return certificate != null && certificate.getNotAfter().before(new Date());
+    }
+
     TlsIdentity(Context context) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
+        if (store.containsAlias(ALIAS) && expired(store)) store.deleteEntry(ALIAS); // Phones pair again.
         if (!store.containsAlias(ALIAS)) {
-            Calendar end = Calendar.getInstance(); end.add(Calendar.YEAR, 5);
+            Calendar end = Calendar.getInstance(); end.add(Calendar.YEAR, 20);
             KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA", "AndroidKeyStore");
             generator.initialize(new KeyPairGeneratorSpec.Builder(context).setAlias(ALIAS)
                     .setKeySize(2048).setSubject(new X500Principal("CN=Family TV"))
